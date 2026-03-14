@@ -1,0 +1,2395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>CapturedDay — Dashboard</title>
+
+  <!-- React (CDN) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Export helpers -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#e9e4dd;
+      --bg2:#ddd5cc;
+      --ink:#111827;
+      --muted:#6b7280;
+      --shadow2:0 12px 28px rgba(17,24,39,.12);
+      --radius:28px;
+      --accent:#0f172a;
+      --good:#0f766e;
+      --bad:#b42318;
+      --butter:#fbf2c8;
+      --paper:#f7f5ef;
+      --paper2:#fbfaf7;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 700px at 75% 30%, rgba(255,255,255,.35), transparent 55%),
+        radial-gradient(900px 700px at 20% 70%, rgba(255,255,255,.25), transparent 60%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      overflow:hidden; /* page itself does not scroll */
+    }
+
+    /* Hide scrollbars everywhere but keep scrolling */
+    *{ scrollbar-width:none; -ms-overflow-style:none; }
+    *::-webkit-scrollbar{ width:0; height:0; }
+
+    .grain:before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+      mix-blend-mode:multiply;
+      opacity:.22;
+    }
+
+    .appWrap{
+      height:100vh;
+  display:flex;
+  padding:22px;
+  gap:22px;
+  min-width:0;
+  min-height:0; /* important */
+    }
+    
+
+    /* LEFT PANEL */
+    .leftPanel{
+      width:420px;
+      min-width:320px;
+      background:rgba(255,255,255,.66);
+      border:1px solid rgba(17,24,39,.10);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow2);
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-width:0;
+
+      /* ✅ FIX: allow scrolling INSIDE left panel */
+      overflow:auto;
+       /* scroll works but bar stays hidden */
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:none;          /* Firefox */
+  -ms-overflow-style:none;       /* IE/Edge */
+    }
+    .leftPanel::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;                  /* Chrome/Safari */
+}
+
+    .profileRow{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding:8px 8px 6px;
+    }
+    .profileLeft{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      min-width:0;
+    }
+    .avatar{
+      width:44px;height:44px;
+      border-radius:14px;
+      background:rgba(17,24,39,.08);
+      border:1px solid rgba(17,24,39,.12);
+      display:grid;
+      place-items:center;
+      font-weight:800;
+      letter-spacing:.3px;
+      user-select:none;
+      flex:0 0 auto;
+    }
+    .pmeta{ min-width:0; }
+    .pname{
+      font-weight:800;
+      font-size:14px;
+      margin:0;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .pdesc{
+      margin:2px 0 0;
+      font-size:12px;
+      color:rgba(17,24,39,.62);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .logoutBtn{
+      border:none;
+      background:transparent;
+      color:rgba(17,24,39,.68);
+      font-weight:700;
+      cursor:pointer;
+      padding:8px 10px;
+      border-radius:12px;
+      flex:0 0 auto;
+    }
+    .logoutBtn:hover{ background:rgba(17,24,39,.06); }
+
+    .dateBlock{ padding:0 8px; }
+    .dateTitle{
+      font-size:34px;
+      font-weight:900;
+      letter-spacing:-.7px;
+      margin:4px 0 4px;
+      font-family:"Playfair Display", serif;
+    }
+    .dateSub{
+      margin:0 0 6px;
+      color:rgba(17,24,39,.72);
+      font-weight:600;
+    }
+
+    .sectionTitle{
+      margin:10px 8px 6px;
+      font-size:12px;
+      color:rgba(17,24,39,.55);
+      font-weight:900;
+      letter-spacing:.14em;
+    }
+
+    .moods{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      padding:0 8px;
+    }
+    .moodPill{
+      border:1px solid rgba(17,24,39,.12);
+      background:rgba(17,24,39,.06);
+      color:rgba(17,24,39,.75);
+      border-radius:999px;
+      padding:10px 12px;
+      font-weight:900;
+      cursor:pointer;
+      user-select:none;
+      font-size:12px;
+    }
+    .moodPill.active{
+      background:rgba(15,23,42,.88);
+      color:white;
+      border-color:rgba(15,23,42,.35);
+    }
+
+    .captureBox{
+      margin-top:6px;
+      border-radius:22px;
+      border:2px dashed rgba(17,24,39,.26);
+      background:rgba(255,255,255,.55);
+      padding:12px;
+      min-height:270px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .uploadRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .uploadBtn{
+      border:none;
+      cursor:pointer;
+      background:rgba(17,24,39,.08);
+      border:1px solid rgba(17,24,39,.12);
+      border-radius:14px;
+      padding:10px 12px;
+      font-weight:800;
+    }
+    .uploadHint{
+      color:rgba(17,24,39,.60);
+      font-size:12px;
+      font-weight:600;
+    }
+
+    .mediaGrid{
+      display:grid;
+      grid-template-columns:repeat(2, 1fr);
+      gap:10px;
+      flex:1;
+      overflow:auto;
+      padding:2px;
+      border-radius:14px;
+    }
+    .mediaTile{
+      border-radius:18px;
+      background:rgba(255,255,255,.72);
+      border:1px solid rgba(17,24,39,.10);
+      box-shadow:0 10px 18px rgba(17,24,39,.08);
+      overflow:hidden;
+      position:relative;
+      aspect-ratio: 4/3;
+      cursor:pointer;
+    }
+    .mediaTile img, .mediaTile video{
+      width:100%; height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .mediaBadge{
+      position:absolute;
+      left:10px; top:10px;
+      padding:6px 8px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:900;
+      letter-spacing:.2px;
+      background:rgba(17,24,39,.70);
+      color:white;
+    }
+    .mediaDel{
+      position:absolute;
+      right:10px; top:10px;
+      width:30px; height:30px;
+      border-radius:999px;
+      display:grid;
+      place-items:center;
+      background:rgba(255,255,255,.78);
+      border:1px solid rgba(17,24,39,.14);
+      cursor:pointer;
+      font-weight:900;
+    }
+
+    .spotifyRow{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      padding:0 8px;
+    }
+    .spotifyInput{
+      flex:1;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid rgba(17,24,39,.16);
+      background:rgba(255,255,255,.65);
+      outline:none;
+      font-size:13px;
+    }
+
+    .noteArea{
+      border:none;
+      outline:none;
+      width:100%;
+      min-height:120px;
+      background:transparent;
+      border-top:1px solid rgba(17,24,39,.10);
+      padding:10px 8px 0;
+      font-size:14px;
+      resize:none;
+    }
+
+    .toggle{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      user-select:none;
+      cursor:pointer;
+      font-weight:900;
+      color:rgba(17,24,39,.78);
+      margin-top:8px;
+      padding:0 8px;
+    }
+    .switch{
+      width:46px; height:28px;
+      border-radius:999px;
+      border:1px solid rgba(17,24,39,.16);
+      background:rgba(17,24,39,.08);
+      position:relative;
+      flex:0 0 auto;
+    }
+    .knob{
+      width:22px; height:22px;
+      border-radius:999px;
+      background:white;
+      border:1px solid rgba(17,24,39,.14);
+      position:absolute; top:2px; left:2px;
+      transition:transform .18s ease;
+    }
+    .switch.on{ background:rgba(15,23,42,.85); border-color:rgba(15,23,42,.25); }
+    .switch.on .knob{ transform:translateX(18px); }
+
+    .saveBtn{
+      border:none;
+      cursor:pointer;
+      background:var(--accent);
+      color:white;
+      padding:14px 16px;
+      border-radius:16px;
+      font-weight:900;
+      letter-spacing:.2px;
+      margin:8px 8px 10px;
+    }
+
+    /* Right area */
+    .rightArea{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      min-width:0;
+
+      /* ✅ allow right area to scroll when needed */
+      overflow:auto;
+      padding-bottom:6px;
+      /* scroll works but bar stays hidden */
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-bottom:6px;
+  scrollbar-width:none;          /* Firefox */
+  -ms-overflow-style:none;       /* IE/Edge */
+    }
+    .rightArea::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;                  /* Chrome/Safari */
+}
+
+    .quoteBar{
+      background:var(--butter);
+      border:1px solid rgba(17,24,39,.10);
+      border-radius:18px;
+      padding:14px 16px;
+      box-shadow:var(--shadow2);
+      font-family:"Playfair Display", serif;
+      font-weight:700;
+      font-size:16px;
+      flex:0 0 auto;
+    }
+
+    .card{
+      background:rgba(255,255,255,.66);
+      border:1px solid rgba(17,24,39,.10);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow2);
+      padding:18px;
+      min-width:0;
+    }
+
+    .friendCard{
+      display:flex;
+      gap:14px;
+      flex-wrap:wrap;
+      align-items:flex-start;
+      justify-content:space-between;
+    }
+    .friendTitle{
+      font-weight:950;
+      font-size:16px;
+      margin:0 0 8px;
+    }
+    .friendSub{
+      margin:0;
+      color:rgba(17,24,39,.60);
+      font-weight:700;
+      font-size:13px;
+    }
+    .friendCol{
+      min-width:260px;
+      flex:1;
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top:10px;
+    }
+    .chip{
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(17,24,39,.14);
+      background:rgba(17,24,39,.06);
+      font-weight:900;
+      font-size:13px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .miniBtn{
+      border:none;
+      cursor:pointer;
+      background:rgba(17,24,39,.08);
+      border:1px solid rgba(17,24,39,.12);
+      border-radius:14px;
+      padding:10px 12px;
+      font-weight:900;
+    }
+    .miniInput{
+      flex:1;
+      min-width:180px;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid rgba(17,24,39,.16);
+      background:rgba(255,255,255,.65);
+      outline:none;
+      font-size:13px;
+    }
+
+    .timelineHead{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .timelineTitle{
+      font-family:"Playfair Display", serif;
+      font-size:44px;
+      margin:2px 0 6px;
+      letter-spacing:-.6px;
+    }
+    .streakPill{
+      padding:10px 12px;
+      border-radius:999px;
+      background:rgba(15,23,42,.08);
+      border:1px solid rgba(15,23,42,.14);
+      font-weight:950;
+      color:rgba(15,23,42,.86);
+      user-select:none;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .streakDot{
+      width:10px;height:10px;border-radius:99px;
+      background:rgba(15,23,42,.85);
+      opacity:.8;
+    }
+
+    .polaroidRow{
+      display:flex;
+      gap:18px;
+      overflow:auto;
+      padding:8px 4px 10px;
+      scroll-behavior:smooth;
+    }
+    .polaroid{
+      width:220px;
+      min-width:220px;
+      background:rgba(255,255,255,.92);
+      border-radius:12px;
+      border:1px solid rgba(17,24,39,.10);
+      box-shadow:0 18px 35px rgba(17,24,39,.12);
+      padding:12px 12px 14px;
+      transform:rotate(var(--rot));
+      transition:transform .18s ease, box-shadow .18s ease;
+      cursor:pointer;
+      position:relative;
+    }
+    .polaroid:hover{
+      transform:rotate(0deg) translateY(-2px);
+      box-shadow:0 22px 45px rgba(17,24,39,.16);
+    }
+    .pimg{
+      width:100%;
+      height:150px;
+      border-radius:10px;
+      background:rgba(17,24,39,.06);
+      overflow:hidden;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(17,24,39,.10);
+    }
+    .pimg img, .pimg video{ width:100%; height:100%; object-fit:cover; display:block; }
+    .pdate{
+      text-align:center;
+      margin-top:10px;
+      font-weight:900;
+      font-size:13px;
+      color:rgba(17,24,39,.72);
+    }
+    .savedTag{
+      position:absolute; right:10px; top:10px;
+      padding:6px 8px; border-radius:999px;
+      font-weight:900; font-size:11px;
+      background:rgba(15,118,110,.16);
+      border:1px solid rgba(15,118,110,.25);
+      color:rgba(15,118,110,.95);
+    }
+    .sharedTag{
+      position:absolute; left:10px; top:10px;
+      padding:6px 8px; border-radius:999px;
+      font-weight:900; font-size:11px;
+      background:rgba(15,23,42,.10);
+      border:1px solid rgba(15,23,42,.20);
+      color:rgba(15,23,42,.86);
+    }
+    .future{
+      opacity:.78;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      color:rgba(17,24,39,.45);
+    }
+
+    /* Diary card */
+    .diaryCard{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      cursor:pointer;
+    }
+    .diaryTitle{
+      font-weight:950;
+      font-size:18px;
+      margin:0 0 6px;
+    }
+    .diarySub{
+      margin:0;
+      color:rgba(17,24,39,.60);
+      font-weight:750;
+      font-size:13px;
+    }
+    .yearBadge{
+      font-family:"Playfair Display", serif;
+      font-weight:800;
+      font-size:34px;
+      letter-spacing:-.6px;
+      padding:10px 14px;
+      border-radius:16px;
+      background:rgba(255,255,255,.65);
+      border:1px solid rgba(17,24,39,.10);
+    }
+
+    /* Toast */
+    .toast{
+      margin:10px 8px 0;
+      font-size:13px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(17,24,39,.10);
+      background:rgba(255,255,255,.55);
+      font-weight:800;
+    }
+    .toast.good{ border-color: rgba(15,118,110,.25); color: var(--good); }
+    .toast.bad{ border-color: rgba(180,35,24,.25); color: var(--bad); }
+
+    /* ---------- MOMENT POPUP (Pixel-style) ---------- */
+/* ---------- MOMENT POPUP (single-canvas like reference) ---------- */
+.overlay{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.35);
+  backdrop-filter: blur(10px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  z-index:99;
+}
+
+/* One clean canvas */
+.momentShell{
+  width:min(1240px, 96vw);
+  height:min(720px, 90vh);
+  background:#f6f2ea;
+  border-radius:28px;
+  box-shadow:0 40px 120px rgba(0,0,0,.28);
+  overflow:hidden;
+  position:relative;
+}
+
+/* Subtle “paper” inset */
+.momentCanvas{
+  position:absolute;
+  inset:26px;
+  background:#fbf9f3;
+  border-radius:22px;
+  box-shadow: inset 0 0 0 1px rgba(17,24,39,.06);
+  overflow:hidden;
+}
+
+/* Top minimal bar (no heavy header) */
+.momentTop{
+  position:absolute;
+  left:26px; right:26px; top:26px;
+  height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 14px;
+  z-index:5;
+  pointer-events:none;
+}
+
+.momentBrandLeft{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  pointer-events:auto;
+}
+
+.momentLogoDot{
+  width:10px; height:10px;
+  border-radius:99px;
+  background:rgba(15,23,42,.75);
+  opacity:.25;
+}
+
+.momentBrand{
+  font-weight:900;
+  letter-spacing:.18em;
+  font-size:12px;
+  color:rgba(17,24,39,.55);
+  user-select:none;
+}
+
+.momentTopRight{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  pointer-events:auto;
+}
+
+.miniPillBtn{
+  height:36px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid rgba(17,24,39,.14);
+  background:rgba(255,255,255,.85);
+  cursor:pointer;
+  font-weight:900;
+  color:rgba(17,24,39,.70);
+}
+
+.momentAvatar{
+  width:36px; height:36px;
+  border-radius:999px;
+  border:1px solid rgba(17,24,39,.12);
+  background:rgba(17,24,39,.06);
+  display:grid;
+  place-items:center;
+  font-weight:950;
+  color:rgba(17,24,39,.65);
+  user-select:none;
+}
+
+.momentClose{
+  width:36px;height:36px;
+  border-radius:999px;
+  border:1px solid rgba(17,24,39,.14);
+  background:rgba(255,255,255,.92);
+  cursor:pointer;
+  font-weight:950;
+  display:grid;
+  place-items:center;
+}
+
+/* Prev/Next like subtle pills */
+.navBtn{
+  height:36px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid rgba(17,24,39,.14);
+  background:rgba(255,255,255,.82);
+  cursor:pointer;
+  font-weight:950;
+  color:rgba(17,24,39,.72);
+  user-select:none;
+}
+.navBtn:disabled{ opacity:.45; cursor:not-allowed; }
+
+/* Main layout: no panels, just content */
+.momentBody{
+  position:absolute;
+  inset:26px;
+  padding:78px 54px 78px; /* room for top + filmstrip */
+  display:grid;
+  grid-template-columns: 1.15fr 1fr .70fr;
+  gap:34px;
+  align-items:center;
+}
+
+/* LEFT: floating collage area */
+.momentLeft{
+  position:relative;
+  height:100%;
+  min-height:0;
+}
+
+/* little handwritten captions like reference */
+.smallNote{
+  position:absolute;
+  left:0;
+  top:-8px;
+  font-size:12px;
+  font-weight:900;
+  color:rgba(17,24,39,.55);
+  transform:rotate(-2deg);
+}
+
+.collageStage{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:18px;
+  background:transparent;
+  overflow:visible;
+}
+
+/* Polaroids */
+.collageCard{
+  position:absolute;
+  width:var(--w, 270px);
+  aspect-ratio: 3/4;
+  border-radius:18px;
+  background:#fff;
+  border:10px solid rgba(255,255,255,.98);
+  box-shadow:0 26px 70px rgba(0,0,0,.14);
+  overflow:hidden;
+  transform:
+    translate(var(--x,0px), var(--y,0px))
+    rotate(var(--r,0deg));
+  transition: transform .18s ease, filter .18s ease;
+  cursor:pointer;
+}
+.collageCard img, .collageCard video{
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+.tapeTop{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  top:-12px;
+  width:92px;height:22px;
+  border-radius:10px;
+  background:rgba(231,223,205,.78);
+  border:1px solid rgba(17,24,39,.10);
+  opacity:.95;
+  z-index:2;
+}
+
+.collageCard:hover{
+  transform:
+    translate(var(--x,0px), var(--y,0px))
+    rotate(var(--r,0deg))
+    scale(1.03);
+  filter: blur(.6px) saturate(1.05);
+}
+
+/* CENTER: editorial text */
+.momentMid{
+  align-self:center;
+  padding-right:10px;
+}
+
+.midTitle{
+  font-family:"Playfair Display", serif;
+  font-weight:700;
+  font-size:36px;
+  line-height:1.08;
+  margin:0 0 14px;
+  color:rgba(17,24,39,.92);
+}
+.midText{
+  margin:0;
+  font-family:"Playfair Display", serif;
+  font-size:18px;
+  line-height:1.7;
+  color:rgba(17,24,39,.55);
+  max-height:360px;
+  overflow:auto;
+  padding-right:6px;
+}
+
+/* Optional tiny right-side note */
+.rightScribble{
+  position:absolute;
+  right:54px;
+  top:110px;
+  font-size:12px;
+  font-weight:900;
+  color:rgba(17,24,39,.45);
+  transform:rotate(2deg);
+}
+
+/* RIGHT: single framed image floating */
+.momentRight{
+  position:relative;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.heroCard{
+  width:240px;
+  max-width:92%;
+  aspect-ratio: 3/4;
+  border-radius:18px;
+  background:#fff;
+  border:10px solid rgba(255,255,255,.98);
+  box-shadow:0 28px 70px rgba(0,0,0,.14);
+  overflow:hidden;
+  transform:rotate(4deg);
+  transition:transform .18s ease, filter .18s ease;
+}
+.heroCard:hover{
+  transform:rotate(4deg) scale(1.03);
+  filter: blur(.6px) saturate(1.05);
+}
+.heroCard img, .heroCard video{
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+/* Filmstrip bottom centered */
+.filmstrip{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:34px;
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  overflow:auto;
+  padding:6px 6px;
+  max-width:70%;
+}
+
+.miniThumb{
+  width:44px; height:30px;
+  border-radius:10px;
+  background:rgba(17,24,39,.08);
+  border:1px solid rgba(17,24,39,.10);
+  overflow:hidden;
+  cursor:pointer;
+  opacity:.85;
+  transition:transform .12s ease, filter .12s ease, opacity .12s ease;
+  flex:0 0 auto;
+}
+.miniThumb:hover{
+  transform:translateY(-1px) scale(1.03);
+  filter: blur(.35px);
+  opacity:1;
+}
+.miniThumb.active{
+  outline:2px solid rgba(15,23,42,.22);
+  opacity:1;
+}
+.miniThumb img, .miniThumb video{
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+@media (max-width: 1080px){
+  .momentBody{
+    grid-template-columns:1fr;
+    padding:78px 24px 78px;
+    gap:22px;
+  }
+  .momentRight{ justify-content:flex-start; }
+  .heroCard{ transform:rotate(2deg); }
+  .filmstrip{ max-width:92%; }
+  .rightScribble{ display:none; }
+}
+/* --- SVG scribbles layer (non-interactive) --- */
+.scribblesLayer{
+  position:absolute;
+  inset:26px;             /* same inset as momentCanvas/momentBody */
+  z-index:4;              /* above canvas, below top buttons */
+  pointer-events:none;
+}
+
+.scribbleText{
+  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  font-weight:900;
+  fill: rgba(17,24,39,.45);
+  letter-spacing:.02em;
+}
+
+.scribbleStroke{
+  stroke: rgba(17,24,39,.35);
+  stroke-width:2.2;
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.scribbleStrokeLight{
+  stroke: rgba(17,24,39,.22);
+  stroke-width:2;
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+@media (max-width: 1080px){
+  .momentBody{ grid-template-columns:1fr; }
+  .heroCard{ position:relative; right:auto; top:auto; margin:14px auto 0; transform:rotate(2deg); }
+}
+
+    /* Year Calendar modal */
+    .calShell{
+      width:min(980px, 94vw);
+      height:min(680px, 88vh);
+      background:rgba(248,246,241,.98);
+      border:1px solid rgba(255,255,255,.55);
+      border-radius:26px;
+      box-shadow:0 40px 120px rgba(0,0,0,.28);
+      overflow:hidden;
+      position:relative;
+      display:flex;
+      flex-direction:column;
+    }
+    .calHead{
+      height:66px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 18px;
+      border-bottom:1px solid rgba(17,24,39,.08);
+      background:rgba(251,250,247,.92);
+    }
+    .calTitle{
+      font-family:"Playfair Display", serif;
+      font-size:30px;
+      margin:0;
+      font-weight:800;
+      letter-spacing:-.5px;
+    }
+    .calBody{
+      flex:1;
+      padding:16px;
+      overflow:auto;
+    }
+    .monthGrid{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:14px;
+    }
+    .monthCard{
+      background:rgba(255,255,255,.62);
+      border:1px solid rgba(17,24,39,.10);
+      border-radius:18px;
+      padding:12px;
+      min-width:0;
+    }
+    .monthName{
+      font-weight:950;
+      color:rgba(17,24,39,.78);
+      margin:0 0 10px;
+      font-size:13px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .daysGrid{
+      display:grid;
+      grid-template-columns:repeat(7, 1fr);
+      gap:6px;
+    }
+    .dayCell{
+      height:34px;
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      font-size:12px;
+      user-select:none;
+      border:1px solid rgba(17,24,39,.08);
+      background:rgba(17,24,39,.03);
+      color:rgba(17,24,39,.62);
+      cursor:default;
+    }
+    .dayCell.has{
+      cursor:pointer;
+      background:rgba(15,118,110,.10);
+      border-color:rgba(15,118,110,.22);
+      color:rgba(15,118,110,.95);
+    }
+    .dayCell.has:hover{
+      background:rgba(15,118,110,.14);
+    }
+
+    @media (max-width: 1080px){
+      body{ overflow:hidden; }
+      .appWrap{ flex-direction:column; }
+      .leftPanel{ width:100%; max-height:48vh; }
+      .rightArea{ max-height:calc(52vh - 22px); }
+      .momentBody{ grid-template-columns:1fr; }
+      .monthGrid{ grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+
+<body class="grain">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useRef, useState } = React;
+
+    /***********************
+     * CONFIG
+     ***********************/
+    const LOGIN_PAGE = "login.html";
+
+    /***********************
+     * STORAGE
+     ***********************/
+    const DB_KEY = "CAPTUREDDAY_DB_v1";
+    const SESSION_KEY = "CAPTUREDDAY_SESSION_v1";
+    const IDB_NAME = "CapturedDayMediaDB";
+    const IDB_STORE = "media";
+
+    function safeParse(str, fallback){
+      try { return JSON.parse(str) ?? fallback; } catch { return fallback; }
+    }
+    function loadDB(){
+      const db = safeParse(localStorage.getItem(DB_KEY), null);
+      if (db && Array.isArray(db.users)) return db;
+      const seed = { users: [], inviteIndex: {} };
+      localStorage.setItem(DB_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+    function isoDate(date){
+      const y = date.getFullYear();
+      const m = String(date.getMonth()+1).padStart(2,"0");
+      const d = String(date.getDate()).padStart(2,"0");
+      return `${y}-${m}-${d}`;
+    }
+    function formatLongDate(date){
+      return date.toLocaleDateString(undefined, { year:"numeric", month:"long", day:"2-digit" });
+    }
+    function friendlyShort(iso){
+      const [y,m,d] = iso.split("-").map(Number);
+      const dt = new Date(y, m-1, d);
+      return dt.toLocaleDateString(undefined, { month:"short", day:"2-digit" });
+    }
+    function monthLabel(y, m){
+      const dt = new Date(y, m, 1);
+      return dt.toLocaleDateString(undefined, { month:"long" });
+    }
+
+    function toSpotifyEmbed(url){
+      try{
+        const u = new URL((url||"").trim());
+        if (!u.hostname.includes("open.spotify.com")) return "";
+        const parts = u.pathname.split("/").filter(Boolean);
+        const type = parts[0], id = parts[1];
+        const allowed = new Set(["track","album","playlist","episode","show","artist"]);
+        if (!allowed.has(type) || !id) return "";
+        return `https://open.spotify.com/embed/${type}/${id}`;
+      }catch{ return ""; }
+    }
+
+    function genInviteCode(){
+      const a = Math.random().toString(36).slice(2, 6).toUpperCase();
+      const b = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `CD-${a}-${b}`;
+    }
+
+    /***********************
+     * IndexedDB
+     ***********************/
+    function idbOpen(){
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)){
+            db.createObjectStore(IDB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbPutMedia({id, blob, mime}){
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put({ id, blob, mime, createdAt: Date.now() });
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+    }
+    async function idbGetMedia(id){
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(id);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); reject(req.error); };
+      });
+    }
+    async function idbDeleteMedia(id){
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+    }
+    function mid(){
+      return "m_" + Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    /***********************
+     * Helpers for day lists / captions
+     ***********************/
+    function hasEntry(entry){
+      if (!entry) return false;
+      const hasMedia = Array.isArray(entry.mediaIds) && entry.mediaIds.length > 0;
+      const hasNote = (entry.note || "").trim().length > 0;
+      const hasMusic = (entry.spotifyUrl || "").trim().length > 0;
+      const saved = !!entry.saved;
+      return hasMedia || hasNote || hasMusic || saved;
+    }
+
+    function moodPhrase(mood){
+      const map = {
+        happy: "bright and light",
+        calm: "soft and steady",
+        productive: "focused and full of motion",
+        tired: "slow and quiet",
+        sad: "heavy but honest",
+        excited: "electric and alive",
+      };
+      return map[mood] || "a little unforgettable";
+    }
+
+    function buildCaption({ diaryName, mood, note }){
+      const dn = (diaryName || "CapturedDay").trim();
+      const clean = (note || "").trim().replace(/\s+/g," ");
+      const snippet = clean ? (clean.length > 120 ? clean.slice(0,120) + "…" : clean) : "tiny moments worth keeping.";
+      return `A day in ${dn}. ${moodPhrase(mood)} — ${snippet}`;
+    }
+
+    /***********************
+     * App
+     ***********************/
+    function App(){
+      const [toast, setToast] = useState(null);
+
+      const [sessionUser, setSessionUser] = useState(null);
+      const [partner, setPartner] = useState(null);
+
+      const [todayISO, setTodayISO] = useState(isoDate(new Date()));
+      const [selectedISO, setSelectedISO] = useState(null);
+      const activeISO = selectedISO || todayISO;
+
+      const [mood, setMood] = useState("calm");
+      const [note, setNote] = useState("");
+      const [spotifyUrl, setSpotifyUrl] = useState("");
+      const [saved, setSaved] = useState(false);
+      const [shared, setShared] = useState(false);
+
+      const [media, setMedia] = useState([]);
+      const fileRef = useRef(null);
+
+      const [inviteCode, setInviteCode] = useState("");
+      const [inviteInput, setInviteInput] = useState("");
+      const [showSharedView, setShowSharedView] = useState(false);
+      const [partnerDay, setPartnerDay] = useState(null);
+      const [partnerMedia, setPartnerMedia] = useState([]);
+
+      // Popups
+      const [momentISO, setMomentISO] = useState(null);
+      const [showYearCal, setShowYearCal] = useState(false);
+      const [calYear, setCalYear] = useState(new Date().getFullYear());
+
+      function showToastMsg(type, text){
+        setToast({ type, text });
+        window.clearTimeout(showToastMsg._t);
+        showToastMsg._t = window.setTimeout(() => setToast(null), 2200);
+      }
+
+      // Session guard
+      useEffect(() => {
+        const sess = safeParse(localStorage.getItem(SESSION_KEY), null);
+        if (!sess?.userId){
+          window.location.href = LOGIN_PAGE;
+          return;
+        }
+        const db = loadDB();
+        const u = db.users.find(x => x.id === sess.userId);
+        if (!u){
+          window.location.href = LOGIN_PAGE;
+          return;
+        }
+        setSessionUser(u);
+
+        // partner
+        if (u.partnerId){
+          const p = db.users.find(x => x.id === u.partnerId);
+          setPartner(p || null);
+        } else {
+          setPartner(null);
+        }
+
+        // ensure invite code exists
+        if (!u.inviteCode){
+          const code = genInviteCode();
+          const idx = db.users.findIndex(x => x.id === u.id);
+          db.users[idx].inviteCode = code;
+          if (!db.inviteIndex) db.inviteIndex = {};
+          db.inviteIndex[code] = u.id;
+          saveDB(db);
+          setInviteCode(code);
+        } else {
+          setInviteCode(u.inviteCode);
+        }
+      }, []);
+
+      // midnight refresh
+      useEffect(() => {
+        let t;
+        const schedule = () => {
+          const now = new Date();
+          const next = new Date(now);
+          next.setHours(24,0,0,0);
+          const ms = next.getTime() - now.getTime();
+          t = window.setTimeout(() => {
+            setTodayISO(isoDate(new Date()));
+            schedule();
+          }, ms + 50);
+        };
+        schedule();
+        return () => window.clearTimeout(t);
+      }, []);
+
+      // Load active day entry
+      useEffect(() => {
+        if (!sessionUser) return;
+
+        let cancelled = false;
+
+        async function loadDay(){
+          // revoke old urls
+          setMedia(prev => {
+            prev.forEach(m => { try{ URL.revokeObjectURL(m.url);}catch{} });
+            return [];
+          });
+
+          const db = loadDB();
+          const fresh = db.users.find(x => x.id === sessionUser.id);
+          if (!fresh || cancelled) return;
+
+          const entry = fresh.days?.[activeISO] || {
+            mood:"calm", note:"", spotifyUrl:"", mediaIds:[], saved:false, shared:false
+          };
+
+          setMood(entry.mood || "calm");
+          setNote(entry.note || "");
+          setSpotifyUrl(entry.spotifyUrl || "");
+          setSaved(!!entry.saved);
+          setShared(!!entry.shared);
+
+          const ids = entry.mediaIds || [];
+          const items = [];
+          for (const id of ids){
+            const rec = await idbGetMedia(id);
+            if (cancelled) return;
+            if (!rec?.blob) continue;
+            const kind = (rec.mime || "").startsWith("video/") ? "video" : "image";
+            const url = URL.createObjectURL(rec.blob);
+            items.push({ id, mime: rec.mime, kind, url });
+          }
+          if (!cancelled) setMedia(items);
+
+          if (!cancelled) setSessionUser(fresh);
+
+          await loadPartnerForDay(fresh, activeISO);
+        }
+
+        loadDay();
+        return () => { cancelled = true; };
+      }, [sessionUser?.id, activeISO]);
+
+      useEffect(() => {
+        if (!sessionUser) return;
+        loadPartnerForDay(sessionUser, activeISO);
+      }, [showSharedView, partner?.id]);
+
+      async function loadPartnerForDay(user, dayISO){
+        setPartnerMedia(prev => {
+          prev.forEach(m => { try{ URL.revokeObjectURL(m.url);}catch{} });
+          return [];
+        });
+        setPartnerDay(null);
+
+        if (!showSharedView) return;
+        if (!user?.partnerId) return;
+
+        const db = loadDB();
+        const p = db.users.find(x => x.id === user.partnerId);
+        setPartner(p || null);
+        if (!p) return;
+
+        const e = p.days?.[dayISO];
+        if (!e || !e.shared){
+          setPartnerDay({ missing:true });
+          return;
+        }
+        setPartnerDay(e);
+
+        const ids = e.mediaIds || [];
+        const items = [];
+        for (const id of ids.slice(0,4)){
+          const rec = await idbGetMedia(id);
+          if (!rec?.blob) continue;
+          const kind = (rec.mime || "").startsWith("video/") ? "video" : "image";
+          const url = URL.createObjectURL(rec.blob);
+          items.push({ id, kind, url });
+        }
+        setPartnerMedia(items);
+      }
+
+      async function handleFiles(files){
+        if (!sessionUser) return;
+        const list = Array.from(files || []);
+        if (list.length === 0) return;
+
+        const newItems = [];
+        for (const file of list){
+          const id = mid();
+          await idbPutMedia({ id, blob: file, mime: file.type });
+          const kind = (file.type || "").startsWith("video/") ? "video" : "image";
+          const url = URL.createObjectURL(file);
+          newItems.push({ id, mime:file.type, kind, url });
+        }
+
+        setMedia(prev => [...newItems, ...prev]);
+        showToastMsg("good", `${newItems.length} added.`);
+        await saveDayMetadata({ mediaIdsToAdd: newItems.map(x => x.id) });
+      }
+
+      async function deleteMediaItem(id){
+        setMedia(prev => {
+          const found = prev.find(x => x.id === id);
+          if (found?.url) { try{ URL.revokeObjectURL(found.url);}catch{} }
+          return prev.filter(x => x.id !== id);
+        });
+        await idbDeleteMedia(id);
+        await saveDayMetadata({ mediaIdsToRemove:[id] });
+      }
+
+      async function saveDayMetadata({ mediaIdsToAdd = [], mediaIdsToRemove = [] } = {}){
+        if (!sessionUser) return;
+
+        const db = loadDB();
+        const idx = db.users.findIndex(u => u.id === sessionUser.id);
+        if (idx === -1) return;
+
+        const u = db.users[idx];
+        if (!u.days) u.days = {};
+        if (!u.days[activeISO]){
+          u.days[activeISO] = { mood:"calm", note:"", spotifyUrl:"", mediaIds:[], saved:false, shared:false };
+        }
+        const entry = u.days[activeISO];
+
+        entry.mood = mood || "calm";
+        entry.note = note || "";
+        entry.spotifyUrl = spotifyUrl || "";
+        entry.shared = !!shared;
+
+        entry.mediaIds = Array.isArray(entry.mediaIds) ? entry.mediaIds : [];
+        if (mediaIdsToAdd.length) entry.mediaIds = [...mediaIdsToAdd, ...entry.mediaIds];
+        if (mediaIdsToRemove.length){
+          const rm = new Set(mediaIdsToRemove);
+          entry.mediaIds = entry.mediaIds.filter(x => !rm.has(x));
+        }
+
+        u.days[activeISO] = entry;
+        db.users[idx] = u;
+        saveDB(db);
+        setSessionUser(u);
+      }
+
+      async function saveToArchive(){
+        if (!sessionUser) return;
+
+        const db = loadDB();
+        const idx = db.users.findIndex(u => u.id === sessionUser.id);
+        if (idx === -1) return;
+
+        const u = db.users[idx];
+        if (!u.days) u.days = {};
+        if (!u.days[activeISO]){
+          u.days[activeISO] = { mood:"calm", note:"", spotifyUrl:"", mediaIds:[], saved:false, shared:false };
+        }
+
+        u.days[activeISO].mood = mood || "calm";
+        u.days[activeISO].note = note || "";
+        u.days[activeISO].spotifyUrl = spotifyUrl || "";
+        u.days[activeISO].shared = !!shared;
+        u.days[activeISO].saved = true;
+
+        db.users[idx] = u;
+        saveDB(db);
+
+        setSaved(true);
+        setSessionUser(u);
+        showToastMsg("good", "Saved to archive.");
+      }
+
+      function logout(){
+        localStorage.removeItem(SESSION_KEY);
+        window.location.href = LOGIN_PAGE;
+      }
+
+      function refreshUserFromDB(){
+        const db = loadDB();
+        const u = db.users.find(x => x.id === sessionUser?.id);
+        setSessionUser(u || null);
+        if (u?.partnerId){
+          const p = db.users.find(x => x.id === u.partnerId);
+          setPartner(p || null);
+        } else setPartner(null);
+      }
+
+      async function copyInvite(){
+        try{
+          if (navigator.clipboard?.writeText){
+            await navigator.clipboard.writeText(inviteCode);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = inviteCode;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToastMsg("good", "Invite code copied.");
+        }catch{
+          showToastMsg("bad", "Copy blocked by browser.");
+        }
+      }
+
+      function acceptInvite(){
+        const code = (inviteInput || "").trim().toUpperCase();
+        if (!code.startsWith("CD-")){
+          showToastMsg("bad", "Invalid code.");
+          return;
+        }
+        const db = loadDB();
+        const myIdx = db.users.findIndex(u => u.id === sessionUser?.id);
+        if (myIdx === -1) return;
+
+        const ownerId = db.inviteIndex?.[code];
+        if (!ownerId){
+          showToastMsg("bad", "Code not found.");
+          return;
+        }
+        if (ownerId === sessionUser.id){
+          showToastMsg("bad", "That’s your own code 😅");
+          return;
+        }
+        const ownerIdx = db.users.findIndex(u => u.id === ownerId);
+        if (ownerIdx === -1){
+          showToastMsg("bad", "User not found.");
+          return;
+        }
+
+        db.users[myIdx].partnerId = ownerId;
+        db.users[ownerIdx].partnerId = db.users[myIdx].id;
+        saveDB(db);
+
+        setInviteInput("");
+        showToastMsg("good", "Connected ✅");
+        refreshUserFromDB();
+      }
+
+      function disconnectFriend(){
+        const db = loadDB();
+        const meIdx = db.users.findIndex(u => u.id === sessionUser?.id);
+        if (meIdx === -1) return;
+        const partnerId = db.users[meIdx].partnerId;
+        if (!partnerId){
+          showToastMsg("bad", "No friend connected.");
+          return;
+        }
+        const pIdx = db.users.findIndex(u => u.id === partnerId);
+        db.users[meIdx].partnerId = null;
+        if (pIdx !== -1) db.users[pIdx].partnerId = null;
+        saveDB(db);
+
+        showToastMsg("good", "Disconnected.");
+        refreshUserFromDB();
+      }
+
+      const moods = [
+        { key:"happy", label:"Happy 😊" },
+        { key:"calm", label:"Calm ☁️" },
+        { key:"productive", label:"Productive ⚡" },
+        { key:"tired", label:"Tired 💤" },
+        { key:"sad", label:"Sad 🌧️" },
+        { key:"excited", label:"Excited ✨" }
+      ];
+
+      const spotifyEmbed = useMemo(() => toSpotifyEmbed(spotifyUrl), [spotifyUrl]);
+
+      const initials = useMemo(() => {
+        const name = (sessionUser?.fullName || "").trim();
+        if (!name) return "CD";
+        const parts = name.split(/\s+/).filter(Boolean);
+        const a = (parts[0]?.[0] || "C").toUpperCase();
+        const b = (parts[1]?.[0] || parts[0]?.[1] || "D").toUpperCase();
+        return a + b;
+      }, [sessionUser]);
+
+      // Days with saved = timeline
+      const savedDaysSortedDesc = useMemo(() => {
+        const days = sessionUser?.days || {};
+        return Object.keys(days)
+          .filter(d => days[d]?.saved)
+          .sort((a,b)=> (a<b ? 1 : -1));
+      }, [sessionUser]);
+
+      // ✅ streak based on saved days
+      const streak = useMemo(() => {
+        const days = sessionUser?.days || {};
+        let s = 0;
+        let cursor = new Date();
+        cursor.setHours(0,0,0,0);
+        while(true){
+          const k = isoDate(cursor);
+          if (days[k]?.saved){ s++; cursor.setDate(cursor.getDate()-1); }
+          else break;
+        }
+        return s;
+      }, [sessionUser, todayISO, savedDaysSortedDesc]);
+
+      const dt = useMemo(() => {
+        const [y,m,d] = activeISO.split("-").map(Number);
+        return new Date(y, m-1, d);
+      }, [activeISO]);
+
+      const filteredTimeline = useMemo(() => savedDaysSortedDesc.slice(0, 40), [savedDaysSortedDesc]);
+
+      // list of "clickable" days for next/prev in popup (days having any entry)
+      const entryDaysSorted = useMemo(() => {
+        const days = sessionUser?.days || {};
+        return Object.keys(days)
+          .filter(d => hasEntry(days[d]))
+          .sort((a,b)=> (a<b ? 1 : -1)); // desc
+      }, [sessionUser]);
+
+      // calendar year default (based on viewing day)
+      useEffect(() => {
+        const y = Number(activeISO.slice(0,4));
+        if (!Number.isNaN(y)) setCalYear(y);
+      }, [activeISO]);
+
+      return (
+        <div className="appWrap">
+          {/* LEFT */}
+          <aside className="leftPanel">
+            <div className="profileRow">
+              <div className="profileLeft">
+                <div className="avatar">{initials}</div>
+                <div className="pmeta">
+                  <p className="pname">{sessionUser?.fullName || "CapturedDay User"}</p>
+                  <p className="pdesc">{sessionUser?.email}</p>
+                  <p className="pdesc" style={{fontWeight:800}}>
+                    {sessionUser?.diaryName ? `Diary: ${sessionUser.diaryName}` : "Diary: —"}
+                  </p>
+                </div>
+              </div>
+              <button className="logoutBtn" onClick={logout}>Logout</button>
+            </div>
+
+            <div className="dateBlock">
+              <div className="dateTitle">{formatLongDate(dt)}</div>
+              <div className="dateSub">
+                {activeISO === todayISO ? "Capture the feeling of today." : "Revisit this day."}
+              </div>
+            </div>
+
+            <div className="sectionTitle">MOOD</div>
+            <div className="moods">
+              {moods.map(m => (
+                <div
+                  key={m.key}
+                  className={"moodPill " + (mood===m.key ? "active" : "")}
+                  onClick={()=>{ setMood(m.key); setTimeout(()=>saveDayMetadata(), 0); }}
+                >
+                  {m.label}
+                </div>
+              ))}
+            </div>
+
+            <div className="captureBox">
+              <div className="uploadRow">
+                <button className="uploadBtn" onClick={()=>fileRef.current?.click()}>
+                  + Add media
+                </button>
+                <div className="uploadHint">photos + videos · multiple allowed</div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  style={{display:"none"}}
+                  onChange={(e)=>{ handleFiles(e.target.files); e.target.value=""; }}
+                />
+              </div>
+
+              <div className="mediaGrid">
+                {media.length === 0 ? (
+                  <div style={{
+                    gridColumn:"1 / -1",
+                    display:"grid",
+                    placeItems:"center",
+                    color:"rgba(17,24,39,.55)",
+                    fontWeight:800,
+                    padding:"18px",
+                    textAlign:"center"
+                  }}>
+                    Add multiple photos/videos for this day.
+                  </div>
+                ) : (
+                  media.map(item => (
+                    <div
+                      key={item.id}
+                      className="mediaTile"
+                      onClick={()=>setMomentISO(activeISO)}  /* click opens the moment popup */
+                      title="Open moment"
+                    >
+                      <div className="mediaBadge">{item.kind === "video" ? "VIDEO" : "PHOTO"}</div>
+                      <div className="mediaDel" onClick={(e)=>{ e.stopPropagation(); deleteMediaItem(item.id); }}>×</div>
+                      {item.kind === "video"
+                        ? <video src={item.url} muted playsInline />
+                        : <img src={item.url} alt="day media" />
+                      }
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="sectionTitle">SPOTIFY</div>
+            <div className="spotifyRow">
+              <input
+                className="spotifyInput"
+                value={spotifyUrl}
+                onChange={(e)=>setSpotifyUrl(e.target.value)}
+                onBlur={()=>saveDayMetadata()}
+                placeholder="Paste Spotify track link…"
+              />
+              <button className="uploadBtn" onClick={()=>saveDayMetadata()} title="Save music">Save</button>
+            </div>
+
+            {spotifyEmbed && (
+              <div style={{padding:"0 8px"}}>
+                <iframe
+                  title="Spotify player"
+                  src={spotifyEmbed}
+                  width="100%"
+                  height="152"
+                  frameBorder="0"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  style={{borderRadius:16, overflow:"hidden", border:"1px solid rgba(17,24,39,.10)"}}
+                ></iframe>
+              </div>
+            )}
+
+            <div className="sectionTitle">DAILY REFLECTION</div>
+            <textarea
+              className="noteArea"
+              value={note}
+              onChange={(e)=>setNote(e.target.value)}
+              onBlur={()=>saveDayMetadata()}
+              placeholder="How was your day?..."
+            ></textarea>
+
+            <div className="toggle" onClick={()=>{
+              setShared(v => {
+                const nv = !v;
+                setTimeout(()=>saveDayMetadata(), 0);
+                return nv;
+              });
+            }}>
+              <div className={"switch " + (shared ? "on" : "")}><div className="knob"></div></div>
+              Share this day with friend
+            </div>
+
+            <button className="saveBtn" onClick={saveToArchive}>
+              {saved ? "Saved ✅" : "Save to Archive"}
+            </button>
+
+            {toast && <div className={"toast " + toast.type}>{toast.text}</div>}
+          </aside>
+
+          {/* RIGHT */}
+          <main className="rightArea">
+            <div className="quoteBar">“We do not remember days, we remember moments.”</div>
+
+            <section className={"card friendCard"}>
+              <div className="friendCol">
+                <div className="friendTitle">Shared Day</div>
+                <p className="friendSub">
+                  Connect two friends with an invite code. Then share selected days and view side-by-side.
+                </p>
+
+                <div className="row">
+                  <div className="chip" onClick={()=>setShowSharedView(v=>!v)}>
+                    {showSharedView ? "Viewing: Side-by-side ✅" : "View side-by-side"}
+                  </div>
+                  {partner?.id && <div className="chip" onClick={disconnectFriend}>Disconnect</div>}
+                </div>
+              </div>
+
+              <div className="friendCol">
+                <div className="friendTitle">Invite / Connect</div>
+                {!partner?.id ? (
+                  <>
+                    <p className="friendSub">Your invite code:</p>
+                    <div className="row">
+                      <input className="miniInput" value={inviteCode} readOnly />
+                      <button className="miniBtn" onClick={copyInvite}>Copy</button>
+                    </div>
+
+                    <p className="friendSub" style={{marginTop:10}}>Enter friend’s code:</p>
+                    <div className="row">
+                      <input
+                        className="miniInput"
+                        placeholder="CD-ABCD-EFGH"
+                        value={inviteInput}
+                        onChange={(e)=>setInviteInput(e.target.value)}
+                      />
+                      <button className="miniBtn" onClick={acceptInvite}>Connect</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="friendSub">Connected with:</p>
+                    <div className="row">
+                      <div className="chip">{partner.fullName || partner.email}</div>
+                      <div className="chip">Only “shared” days show</div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {showSharedView && (
+                <div style={{width:"100%"}}>
+                  <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginTop:12}}>
+                    <SidePane title="You" user={sessionUser} dayISO={activeISO} entry={(sessionUser?.days || {})[activeISO]} />
+                    <SidePane title="Friend" user={partner} dayISO={activeISO} entry={partnerDay} media={partnerMedia} />
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="card">
+              <div className="timelineHead">
+                <div>
+                  <div className="timelineTitle">Your Timeline</div>
+                  <div style={{color:"rgba(17,24,39,.55)", fontWeight:900}}>
+                    Tap any polaroid to open the moment popup.
+                  </div>
+                </div>
+
+                {/* ✅ replaces filters */}
+                <div className="streakPill" title="Saved streak (saved days in a row)">
+                  <div className="streakDot"></div>
+                  Saved streak: <b>{streak}</b>
+                </div>
+              </div>
+
+              <div className="polaroidRow">
+                {filteredTimeline.map((d, i) => (
+                  <Polaroid
+                    key={d}
+                    dateISO={d}
+                    label={friendlyShort(d)}
+                    entry={(sessionUser?.days || {})[d]}
+                    rot={(i%2===0 ? -2.2 : 1.8) + (i%3===0 ? 1.2 : 0)}
+                    onClick={()=>setMomentISO(d)}
+                    isActive={d===activeISO}
+                  />
+                ))}
+
+                <div className="polaroid" style={{"--rot":"2.2deg", opacity:.9}} onClick={()=>setSelectedISO(todayISO)}>
+                  <div className="pimg future">+</div>
+                  <div className="pdate">Today</div>
+                </div>
+              </div>
+            </section>
+
+            {/* ✅ replaces stats card */}
+            <section className="card diaryCard" onClick={()=>setShowYearCal(true)}>
+              <div>
+                <p className="diaryTitle">Diary</p>
+                <p className="diarySub">Open year calendar · jump to any saved/updated day</p>
+              </div>
+              <div className="yearBadge">{calYear}</div>
+            </section>
+          </main>
+
+          {/* --------- MOMENT POPUP (2nd image style) --------- */}
+          {momentISO && (
+            <MomentModal
+              dayISO={momentISO}
+              sessionUser={sessionUser}
+              setDayISO={setMomentISO}
+              dayList={entryDaysSorted}
+              onClose={()=>setMomentISO(null)}
+            />
+          )}
+
+          {/* --------- YEAR CALENDAR POPUP --------- */}
+          {showYearCal && (
+            <YearCalendarModal
+              year={calYear}
+              onClose={()=>setShowYearCal(false)}
+              daysMap={sessionUser?.days || {}}
+              onPickDay={(iso)=>{
+                setShowYearCal(false);
+                setMomentISO(iso);
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    function SidePane({ title, user, dayISO, entry, media = [] }){
+      const name = user?.fullName || user?.email || (title==="Friend" ? "Not connected" : "—");
+
+      if (title==="Friend" && (!user || !user.id)){
+        return (
+          <div className="card" style={{borderRadius:22}}>
+            <div style={{fontWeight:950, marginBottom:8}}>Friend</div>
+            <div style={{color:"rgba(17,24,39,.65)", fontWeight:800}}>Connect a friend to view shared days.</div>
+          </div>
+        );
+      }
+      if (title==="Friend"){
+        if (!entry){
+          return (
+            <div className="card" style={{borderRadius:22}}>
+              <div style={{fontWeight:950, marginBottom:8}}>{name}</div>
+              <div style={{color:"rgba(17,24,39,.65)", fontWeight:800}}>No entry found for this day.</div>
+            </div>
+          );
+        }
+        if (entry.missing){
+          return (
+            <div className="card" style={{borderRadius:22}}>
+              <div style={{fontWeight:950, marginBottom:8}}>{name}</div>
+              <div style={{color:"rgba(17,24,39,.65)", fontWeight:800}}>Your friend didn’t share this day.</div>
+            </div>
+          );
+        }
+      }
+
+      return (
+        <div className="card" style={{borderRadius:22}}>
+          <div style={{display:"flex", justifyContent:"space-between", gap:12, marginBottom:8}}>
+            <div style={{fontWeight:950, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{name}</div>
+            <div style={{fontWeight:950, color:"rgba(17,24,39,.65)"}}>
+              Mood: {entry?.mood || "—"}
+            </div>
+          </div>
+          <div style={{color:"rgba(17,24,39,.78)", fontWeight:700, lineHeight:1.35, maxHeight:84, overflow:"auto", paddingRight:4}}>
+            {entry?.note || "No note."}
+          </div>
+
+          <div style={{marginTop:10, display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:10}}>
+            {title==="You"
+              ? <MiniMediaFromIds ids={(entry?.mediaIds || []).slice(0,4)} />
+              : (media.length
+                  ? media.slice(0,4).map(m => (
+                      <div key={m.id} style={{borderRadius:16, overflow:"hidden", border:"1px solid rgba(17,24,39,.10)", background:"rgba(17,24,39,.06)", aspectRatio:"4/3"}}>
+                        {m.kind==="video" ? <video src={m.url} muted playsInline style={{width:"100%", height:"100%", objectFit:"cover"}} /> : <img src={m.url} alt="" style={{width:"100%", height:"100%", objectFit:"cover"}} />}
+                      </div>
+                    ))
+                  : <div style={{borderRadius:16, border:"1px solid rgba(17,24,39,.10)", background:"rgba(17,24,39,.06)", aspectRatio:"4/3", display:"grid", placeItems:"center", fontWeight:900, color:"rgba(17,24,39,.45)"}}>No media</div>
+                )
+            }
+          </div>
+        </div>
+      );
+    }
+
+    function MiniMediaFromIds({ ids }){
+      const [items, setItems] = useState([]);
+      useEffect(() => {
+        let revoked = [];
+        let alive = true;
+
+        async function load(){
+          const out = [];
+          for (const id of (ids || [])){
+            const rec = await idbGetMedia(id);
+            if (!alive || !rec?.blob) continue;
+            const kind = (rec.mime || "").startsWith("video/") ? "video" : "image";
+            const url = URL.createObjectURL(rec.blob);
+            revoked.push(url);
+            out.push({ id, kind, url });
+          }
+          if (alive) setItems(out);
+        }
+        load();
+        return () => {
+          alive = false;
+          revoked.forEach(u => { try{ URL.revokeObjectURL(u); }catch{} });
+        };
+      }, [JSON.stringify(ids || [])]);
+
+      return (
+        <>
+          {items.map(m => (
+            <div key={m.id} style={{borderRadius:16, overflow:"hidden", border:"1px solid rgba(17,24,39,.10)", background:"rgba(17,24,39,.06)", aspectRatio:"4/3"}}>
+              {m.kind==="video" ? <video src={m.url} muted playsInline style={{width:"100%", height:"100%", objectFit:"cover"}} /> : <img src={m.url} alt="" style={{width:"100%", height:"100%", objectFit:"cover"}} />}
+            </div>
+          ))}
+          {items.length===0 && (
+            <div style={{borderRadius:16, border:"1px solid rgba(17,24,39,.10)", background:"rgba(17,24,39,.06)", aspectRatio:"4/3", display:"grid", placeItems:"center", fontWeight:900, color:"rgba(17,24,39,.45)"}}>
+              No media
+            </div>
+          )}
+        </>
+      );
+    }
+
+    function Polaroid({dateISO, label, entry, rot, onClick, isActive}){
+      const [thumb, setThumb] = useState(null);
+
+      useEffect(() => {
+        let revoked = [];
+        let alive = true;
+
+        async function loadThumb(){
+          if (!entry?.mediaIds?.length){
+            setThumb(null);
+            return;
+          }
+          const id = entry.mediaIds[0];
+          const rec = await idbGetMedia(id);
+          if (!alive || !rec?.blob) return;
+          const kind = (rec.mime || "").startsWith("video/") ? "video" : "image";
+          const url = URL.createObjectURL(rec.blob);
+          revoked.push(url);
+          setThumb({ url, kind });
+        }
+
+        loadThumb();
+        return () => {
+          alive = false;
+          revoked.forEach(u => { try{ URL.revokeObjectURL(u); }catch{} });
+        };
+      }, [dateISO, entry?.mediaIds?.[0]]);
+
+      const style = {
+        "--rot": `${rot}deg`,
+        outline: isActive ? "2px solid rgba(15,23,42,.35)" : "none"
+      };
+
+      return (
+        <div className="polaroid" style={style} onClick={onClick} title={dateISO}>
+          {entry?.shared && <div className="sharedTag">Shared</div>}
+          {entry?.saved && <div className="savedTag">Saved</div>}
+          <div className="pimg">
+            {!thumb ? (
+              <div style={{color:"rgba(17,24,39,.45)", fontWeight:900}}>No media</div>
+            ) : (
+              thumb.kind === "video"
+                ? <video src={thumb.url} muted playsInline />
+                : <img src={thumb.url} alt="thumb"/>
+            )}
+          </div>
+          <div className="pdate">{label}</div>
+        </div>
+      );
+    }
+
+    function ScribblesSVG(){
+  return (
+    <svg className="scribblesLayer" viewBox="0 0 1200 700" preserveAspectRatio="none">
+      {/* Left top tiny doodle */}
+      <g opacity="0.85">
+        <path className="scribbleStrokeLight" d="M98 92c18-8 34-9 52-1"/>
+        <path className="scribbleStrokeLight" d="M92 110c23-10 44-11 68-2"/>
+        <path className="scribbleStrokeLight" d="M110 78c7 14 9 28 6 42"/>
+      </g>
+
+      {/* “Living it in the moment” (top-left) */}
+      <text x="180" y="130" className="scribbleText" fontSize="16">
+        Living it in the moment
+      </text>
+
+      {/* Curved arrow near left collage */}
+      <path
+        className="scribbleStroke"
+        d="M350 390
+           c-22 20 -42 38 -64 54
+           c-16 12 -32 18 -50 22"
+      />
+      {/* arrow head */}
+      <path
+        className="scribbleStroke"
+        d="M244 466
+           l-10 18
+           l22 -6"
+      />
+
+      {/* Small note “talking to future” under collage */}
+      <text x="270" y="520" className="scribbleText" fontSize="14">
+        talking <tspan x="270" dy="18">to future</tspan>
+      </text>
+
+      {/* Right-side note “anything you like” */}
+      <text x="1040" y="185" className="scribbleText" fontSize="14" textAnchor="start">
+        anything
+        <tspan x="1040" dy="18">you like</tspan>
+        <tspan x="1040" dy="18">here</tspan>
+      </text>
+
+      {/* Right curved arrow */}
+      <path
+        className="scribbleStroke"
+        d="M1105 230
+           c40 18 52 46 18 86
+           c-10 12 -26 20 -44 22"
+      />
+      <path
+        className="scribbleStroke"
+        d="M1080 338
+           l-18 2
+           l14 16"
+      />
+
+      {/* Bottom label above filmstrip */}
+      <text x="585" y="610" className="scribbleText" fontSize="14" textAnchor="middle">
+        today <tspan x="585" dy="18">film</tspan>
+      </text>
+    </svg>
+  );
+}
+
+    /* --------- Moment Modal (matches 2nd reference style) --------- */
+    /* --------- Moment Modal (matches 2nd reference style) --------- */
+    function MomentModal({ dayISO, sessionUser, setDayISO, dayList, onClose }){
+  const wrapRef = useRef(null);
+  const [items, setItems] = useState([]);
+  const [focusIdx, setFocusIdx] = useState(0);
+
+  // ESC close
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // Load day media from IndexedDB
+  useEffect(() => {
+    let revoked = [];
+    let alive = true;
+
+    async function load(){
+      const entry = (sessionUser?.days || {})[dayISO] || {};
+      const ids = entry.mediaIds || [];
+      const out = [];
+
+      for (const id of ids){
+        const rec = await idbGetMedia(id);
+        if (!alive || !rec?.blob) continue;
+        const kind = (rec.mime || "").startsWith("video/") ? "video" : "image";
+        const url = URL.createObjectURL(rec.blob);
+        revoked.push(url);
+        out.push({ id, kind, url });
+      }
+
+      if (alive){
+        setItems(out);
+        setFocusIdx(0);
+      }
+    }
+    load();
+
+    return () => {
+      alive = false;
+      revoked.forEach(u => { try{ URL.revokeObjectURL(u);}catch{} });
+    };
+  }, [dayISO, sessionUser?.id]);
+
+  const idx = useMemo(() => (dayList || []).indexOf(dayISO), [dayList, dayISO]);
+  const hasPrev = idx >= 0 && idx < dayList.length - 1;
+  const hasNext = idx > 0;
+
+  const entry = (sessionUser?.days || {})[dayISO] || {};
+  const caption = useMemo(() => buildCaption({
+    diaryName: sessionUser?.diaryName,
+    mood: entry.mood,
+    note: entry.note
+  }), [sessionUser?.diaryName, entry.mood, entry.note]);
+
+  const embed = useMemo(() => toSpotifyEmbed(entry.spotifyUrl || ""), [entry.spotifyUrl]);
+
+  const hero = items[focusIdx] || items[0] || null;
+
+  // Collage positions (similar to reference)
+  const collageLayout = useMemo(() => {
+    const base = items.slice(0,4);
+    const layout = [
+      { x: 10,  y: 160, r:-6, w:240, z:2 },
+      { x: 120, y: 70,  r: 2, w:270, z:1 },
+      { x: 230, y: 210, r: 7, w:260, z:3 },
+      { x: -10, y: 230, r:-2, w:220, z:0 },
+    ];
+    return base.map((it,i)=> ({...it, ...layout[i]}));
+  }, [items]);
+
+  async function shareImage(){
+    try{
+      const node = wrapRef.current;
+      if (!node) return;
+      const canvas = await html2canvas(node, { scale: 2, useCORS: true });
+      const dataUrl = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `CapturedDay_${dayISO}.png`;
+      a.click();
+    }catch(e){
+      alert("Share export failed: " + (e?.message || e));
+    }
+  }
+
+  async function downloadPDF(){
+    try{
+      const node = wrapRef.current;
+      if (!node) return;
+      const canvas = await html2canvas(node, { scale: 2, useCORS: true });
+      const img = canvas.toDataURL("image/png");
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF("l", "pt", "a4");
+      const w = pdf.internal.pageSize.getWidth();
+      const h = pdf.internal.pageSize.getHeight();
+      pdf.addImage(img, "PNG", 0, 0, w, h);
+      pdf.save(`CapturedDay_${dayISO}.pdf`);
+    }catch(e){
+      alert("PDF export failed: " + (e?.message || e));
+    }
+  }
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="momentShell" onClick={(e)=>e.stopPropagation()}>
+        <div className="momentCanvas"></div>
+
+        {/* ✅ SVG scribbles */}
+        <ScribblesSVG />
+
+        {/* Top minimal chrome */}
+        <div className="momentTop">
+          <div className="momentBrandLeft">
+            <div className="momentLogoDot"></div>
+            <div className="momentBrand">CAPTUREDDAY</div>
+          </div>
+
+          <div className="momentTopRight">
+            <button className="navBtn" disabled={!hasPrev} onClick={() => setDayISO(dayList[idx + 1])}>Prev</button>
+            <button className="navBtn" disabled={!hasNext} onClick={() => setDayISO(dayList[idx - 1])}>Next</button>
+
+            <button className="miniPillBtn" onClick={downloadPDF}>PDF</button>
+            <button className="miniPillBtn" onClick={shareImage}>Share</button>
+
+            <div className="momentAvatar">
+              {(sessionUser?.fullName || "C").trim().slice(0,1).toUpperCase()}
+            </div>
+            <button className="momentClose" onClick={onClose}>×</button>
+          </div>
+        </div>
+
+        {/* Main canvas layout */}
+        <div className="momentBody" ref={wrapRef}>
+          <div className="momentLeft">
+            <div className="smallNote">Living it in the moment</div>
+
+            <div className="collageStage">
+              {collageLayout.length === 0 ? (
+                <div style={{position:"absolute", inset:0, display:"grid", placeItems:"center", fontWeight:900, color:"rgba(17,24,39,.45)"}}>
+                  No media for this day
+                </div>
+              ) : (
+                collageLayout.map((it, i) => (
+                  <div
+                    key={it.id}
+                    className="collageCard"
+                    style={{ "--x": `${it.x}px`, "--y": `${it.y}px`, "--r": `${it.r}deg`, "--w": `${it.w}px`, zIndex: it.z }}
+                    onMouseEnter={()=>setFocusIdx(i)}
+                    onClick={()=>setFocusIdx(i)}
+                  >
+                    <div className="tapeTop"></div>
+                    {it.kind === "video"
+                      ? <video src={it.url} muted playsInline preload="metadata" />
+                      : <img src={it.url} alt="" />
+                    }
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="momentMid">
+            <h2 className="midTitle">A day in {sessionUser?.diaryName || "CapturedDay"}.</h2>
+            <p className="midText">{caption}</p>
+
+            {embed && (
+              <div style={{marginTop:16}}>
+                <iframe
+                  title="Spotify"
+                  src={embed}
+                  width="100%"
+                  height="170"
+                  frameBorder="0"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  style={{borderRadius:14, overflow:"hidden", border:"1px solid rgba(17,24,39,.08)", background:"#fff"}}
+                ></iframe>
+              </div>
+            )}
+          </div>
+
+          <div className="momentRight">
+            {hero ? (
+              <div className="heroCard">
+                {hero.kind === "video"
+                  ? <video src={hero.url} muted playsInline preload="metadata" />
+                  : <img src={hero.url} alt="" />
+                }
+              </div>
+            ) : (
+              <div style={{fontWeight:900, color:"rgba(17,24,39,.45)"}}>No hero media</div>
+            )}
+          </div>
+        </div>
+
+        {/* Filmstrip */}
+        <div className="filmstrip">
+          {items.map((t, i) => (
+            <div
+              className={"miniThumb " + (i===focusIdx ? "active" : "")}
+              key={t.id}
+              onClick={()=>setFocusIdx(i)}
+            >
+              {t.kind === "video"
+                ? <video src={t.url} muted playsInline preload="metadata" />
+                : <img src={t.url} alt="" />
+              }
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+    /* --------- Year Calendar --------- */
+    function YearCalendarModal({ year, onClose, daysMap, onPickDay }){
+      // ESC close
+      useEffect(() => {
+        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [onClose]);
+
+      const months = useMemo(() => Array.from({length:12}, (_,i)=>i), []);
+
+      function daysInMonth(y, m){
+        return new Date(y, m+1, 0).getDate();
+      }
+      function weekdayOfFirst(y, m){
+        // 0=Sun
+        return new Date(y, m, 1).getDay();
+      }
+
+      function cellISO(y,m,day){
+        const mm = String(m+1).padStart(2,"0");
+        const dd = String(day).padStart(2,"0");
+        return `${y}-${mm}-${dd}`;
+      }
+
+      return (
+        <div className="overlay" onClick={onClose}>
+          <div className="calShell" onClick={(e)=>e.stopPropagation()}>
+            <div className="calHead">
+              <h3 className="calTitle">Diary · {year}</h3>
+              <button className="momentClose" onClick={onClose}>×</button>
+            </div>
+
+            <div className="calBody">
+              <div className="monthGrid">
+                {months.map(m => {
+                  const dim = daysInMonth(year, m);
+                  const start = weekdayOfFirst(year, m);
+                  const cells = [];
+
+                  // leading blanks
+                  for (let i=0;i<start;i++) cells.push(null);
+                  for (let d=1; d<=dim; d++) cells.push(d);
+
+                  return (
+                    <div className="monthCard" key={m}>
+                      <div className="monthName">{monthLabel(year, m)}</div>
+                      <div className="daysGrid">
+                        {cells.map((d, idx) => {
+                          if (!d) return <div className="dayCell" key={"b"+idx} style={{opacity:.25}}></div>;
+                          const iso = cellISO(year, m, d);
+                          const has = hasEntry(daysMap?.[iso]);
+                          return (
+                            <div
+                              key={iso}
+                              className={"dayCell " + (has ? "has" : "")}
+                              title={has ? "Open day" : "No entry"}
+                              onClick={()=>{ if (has) onPickDay(iso); }}
+                            >
+                              {d}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>

@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>CapturedDay — Login</title>
+
+  <!-- React (CDN) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#e9e4dd;
+      --paper:#fbfaf7;
+      --ink:#12161b;
+      --muted:#6d7781;
+      --line:rgba(18,22,27,.18);
+      --shadow:0 25px 60px rgba(18,22,27,.18);
+      --shadow2:0 12px 30px rgba(18,22,27,.12);
+      --radius:22px;
+      --accent:#111827;
+      --good:#0f766e;
+      --bad:#b42318;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      color:var(--ink);
+      overflow:hidden;
+      background:
+        linear-gradient(rgba(233, 228, 221, 0.65), rgba(222, 215, 207, 0.65)),
+        url('https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&q=80&w=2000');
+      background-size:cover;
+      background-position:center;
+      background-attachment:fixed;
+      position:relative;
+    }
+
+    /* background fillers */
+    .bg-fills{
+      position:fixed; inset:0;
+      pointer-events:none;
+      z-index:0;
+      overflow:hidden;
+    }
+    .blob{
+      position:absolute;
+      width:520px; height:520px;
+      filter: blur(12px);
+      opacity:.55;
+      border-radius:999px;
+      mix-blend-mode:multiply;
+      background: radial-gradient(circle at 30% 30%, rgba(15,118,110,.35), rgba(15,118,110,0) 60%);
+    }
+    .blob.b2{
+      width:620px; height:620px;
+      background: radial-gradient(circle at 60% 40%, rgba(180,35,24,.22), rgba(180,35,24,0) 62%);
+      opacity:.42;
+    }
+    .blob.b3{
+      width:460px; height:460px;
+      background: radial-gradient(circle at 50% 50%, rgba(17,24,39,.18), rgba(17,24,39,0) 65%);
+      opacity:.35;
+    }
+    .blob.b1{ left:-160px; top:-140px; }
+    .blob.b2{ right:-220px; top:120px; }
+    .blob.b3{ left:20%; bottom:-220px; }
+
+    /* soft grain */
+    .grain:before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+      mix-blend-mode:multiply;
+      opacity:.22;
+      z-index:1;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:2;
+      perspective:1000px;
+      height:100%;
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+
+    .stage{
+      width:min(1100px, 96vw);
+      height:min(680px, 88vh);
+      position:relative;
+    }
+
+    .card{
+      position:absolute;
+      width:min(520px, 92vw);
+      background:rgba(251, 250, 247, 0.94);
+      backdrop-filter: blur(8px);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:1px solid rgba(18,22,27,.08);
+      overflow:hidden;
+      transform-origin:center;
+      transition: transform .45s cubic-bezier(.2,.9,.2,1), opacity .35s ease;
+    }
+    .card.small{ width:min(420px, 92vw); box-shadow:var(--shadow2); }
+    .card .inner{ padding:28px 28px 22px; }
+
+    .tape{
+      position:absolute;
+      width:120px; height:32px;
+      left:22px; top:-14px;
+      background:rgba(240, 232, 220, .9);
+      border:1px solid rgba(18,22,27,.08);
+      border-radius:10px;
+      transform:rotate(-6deg);
+      box-shadow:0 8px 18px rgba(18,22,27,.08);
+    }
+    .tape.right{ left:auto; right:26px; transform:rotate(7deg); }
+
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      margin-bottom:18px;
+    }
+    .logo{
+      width:34px; height:34px;
+      display:grid; place-items:center;
+      border-radius:12px;
+      background:rgba(18,22,27,.06);
+      border:1px solid rgba(18,22,27,.08);
+    }
+    .brand h1{
+      margin:0;
+      font-family:"Playfair Display", serif;
+      font-weight:700;
+      letter-spacing:.2px;
+      font-size:26px;
+    }
+    .brand p{
+      margin:2px 0 0;
+      font-size:12px;
+      color:var(--muted);
+      font-weight:500;
+    }
+
+    h2{
+      margin:4px 0 8px;
+      font-family:"Playfair Display", serif;
+      font-size:44px;
+      line-height:1.05;
+      letter-spacing:-.3px;
+    }
+    .sub{
+      margin:0 0 18px;
+      color:var(--muted);
+      font-style:italic;
+      font-weight:500;
+    }
+
+    .field{ margin:12px 0; }
+    label{
+      display:block;
+      font-size:12px;
+      color:rgba(18,22,27,.62);
+      margin-bottom:6px;
+      font-weight:600;
+      letter-spacing:.2px;
+    }
+    input{
+      width:100%;
+      padding:12px 12px;
+      border:1px solid rgba(18,22,27,.16);
+      border-radius:14px;
+      background:rgba(255,255,255,.55);
+      outline:none;
+      font-size:14px;
+      transition:border .2s ease, box-shadow .2s ease;
+    }
+    input:focus{
+      border-color:rgba(18,22,27,.35);
+      box-shadow:0 0 0 4px rgba(18,22,27,.08);
+    }
+
+    .row{
+      display:flex; gap:10px; align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      padding:12px 14px;
+      border-radius:14px;
+      font-weight:700;
+      letter-spacing:.2px;
+      transition:transform .12s ease, filter .2s ease, opacity .2s ease;
+      user-select:none;
+    }
+    .btn:active{ transform:translateY(1px) scale(.99); }
+    .btn.primary{
+      background:var(--accent);
+      color:white;
+      min-width:160px;
+    }
+    .btn.ghost{
+      background:rgba(18,22,27,.06);
+      color:var(--ink);
+      border:1px solid rgba(18,22,27,.10);
+    }
+    .btn.link{
+      background:transparent;
+      color:rgba(18,22,27,.7);
+      padding:8px 10px;
+      text-decoration:underline;
+      font-weight:700;
+    }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .hint{
+      margin-top:10px;
+      font-size:12px;
+      color:rgba(18,22,27,.55);
+    }
+    .toast{
+      margin-top:12px;
+      font-size:13px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(18,22,27,.10);
+      background:rgba(255,255,255,.65);
+    }
+    .toast.good{ border-color: rgba(15,118,110,.25); color: var(--good); }
+    .toast.bad{ border-color: rgba(180,35,24,.25); color: var(--bad); }
+
+    .pinDots{
+      display:flex; gap:10px; justify-content:flex-start;
+      margin:10px 0 16px;
+    }
+    .dot{
+      width:12px; height:12px; border-radius:999px;
+      border:1px solid rgba(18,22,27,.25);
+      background:rgba(18,22,27,.06);
+    }
+    .dot.filled{ background:rgba(18,22,27,.85); border-color:rgba(18,22,27,.2); }
+
+    .pinPad{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:10px;
+      margin-top:8px;
+    }
+    .key{
+      padding:14px 0;
+      border-radius:16px;
+      background:rgba(18,22,27,.06);
+      border:1px solid rgba(18,22,27,.10);
+      font-weight:800;
+      cursor:pointer;
+      user-select:none;
+      transition:transform .12s ease;
+      text-align:center;
+    }
+    .key:active{ transform:translateY(1px); }
+
+    .footerBar{
+      margin-top:16px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      border-top:1px solid rgba(18,22,27,.08);
+      padding-top:14px;
+    }
+
+    .pos-details{ left:5%; top:10%; transform:rotate(-2deg); }
+    .pos-diary{ left:33%; top:16%; transform:rotate(2deg); }
+    .pos-pass{ left:58%; top:44%; transform:rotate(-2.5deg); }
+
+    .card.inactive{ opacity:.35; transform:scale(.98) rotate(0deg); filter:blur(.2px); pointer-events:none; }
+    .card.active{ z-index:20; }
+
+    @media (max-width: 860px){
+      body{ overflow:auto; }
+      .stage{ height:auto; min-height:820px; }
+      .card{ position:relative; left:auto; top:auto; transform:none !important; margin:14px auto; }
+      .card.inactive{ opacity:1; filter:none; pointer-events:auto; }
+    }
+  </style>
+</head>
+
+<body class="grain">
+  <div class="bg-fills">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <div class="wrap">
+    <div id="root"></div>
+  </div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useState } = React;
+
+    const DB_KEY = "CAPTUREDDAY_DB_v1";
+    const SESSION_KEY = "CAPTUREDDAY_SESSION_v1";
+    const DASHBOARD_PAGE = "index.html";
+
+    function safeJsonParse(str, fallback){
+      try { return JSON.parse(str) ?? fallback; } catch { return fallback; }
+    }
+
+    function loadDB(){
+      const db = safeJsonParse(localStorage.getItem(DB_KEY), null);
+      if (db && db.users) return db;
+      const seed = { users: [] };
+      localStorage.setItem(DB_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveDB(db){
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function hashLite(input){
+      let h = 2166136261;
+      for (let i=0;i<input.length;i++){
+        h ^= input.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function uid(){
+      return "u_" + Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    function normalizeEmail(email){
+      return (email || "").trim().toLowerCase();
+    }
+
+    function getTodayISO(){
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,"0");
+      const day = String(d.getDate()).padStart(2,"0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function startSessionAndGo(userId){
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ userId }));
+      setTimeout(() => {
+        window.location.href = DASHBOARD_PAGE;
+      }, 400);
+    }
+
+    function CapturedDayLogo(){
+      return (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M7 7.8c.9-2.1 2.8-3.8 5-3.8 3 0 5.5 2.5 5.5 5.5 0 2.2-1.3 4.1-3.2 5.1l-2.3 1.2c-1 .5-1.7 1.6-1.7 2.8V20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+          <path d="M6.2 11.2c-.9 1-1.4 2.3-1.4 3.7 0 3.2 2.6 5.8 5.8 5.8 2.1 0 4-1.1 5-2.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity=".7"/>
+          <path d="M6.5 6.5h3M14.5 6.5h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity=".45"/>
+        </svg>
+      );
+    }
+
+    function App(){
+      const [mode, setMode] = useState("login");      // login | signup
+      const [step, setStep] = useState("details");    // details -> passcode -> diary -> done
+      const [details, setDetails] = useState({ fullName:"", email:"", password:"" });
+
+      const [pin, setPin] = useState("");
+      const [pinPhase, setPinPhase] = useState("enter"); // signup: set/confirm, login: enter
+      const [pinFirst, setPinFirst] = useState("");
+
+      const [diaryName, setDiaryName] = useState("");
+      const [toast, setToast] = useState(null);
+      const [sessionUser, setSessionUser] = useState(null);
+
+      function showToast(type, text){
+        setToast({ type, text });
+        window.clearTimeout(showToast._t);
+        showToast._t = window.setTimeout(() => setToast(null), 2600);
+      }
+
+      // ✅ Auto-login: if a session exists, go dashboard
+      useEffect(() => {
+        const sess = safeJsonParse(localStorage.getItem(SESSION_KEY), null);
+        if (!sess?.userId) return;
+
+        const db = loadDB();
+        const user = db.users.find(u => u.id === sess.userId);
+        if (!user) return;
+
+        window.location.href = DASHBOARD_PAGE;
+      }, []);
+
+      useEffect(() => { loadDB(); }, []);
+
+      function switchMode(next){
+        setMode(next);
+        setStep("details");
+        setSessionUser(null);
+        setPin("");
+        setPinFirst("");
+        setDiaryName("");
+        setToast(null);
+        setDetails({ fullName:"", email:"", password:"" });
+        setPinPhase(next === "signup" ? "set" : "enter");
+      }
+
+      function onDetailsSubmit(){
+        const email = normalizeEmail(details.email);
+        const password = details.password || "";
+        const fullName = (details.fullName || "").trim();
+
+        if (!email || !password || (mode === "signup" && !fullName)){
+          showToast("bad", "Please fill all required fields.");
+          return;
+        }
+
+        const db = loadDB();
+        const existing = db.users.find(u => u.email === email);
+
+        if (mode === "signup"){
+          if (existing){
+            showToast("bad", "Account already exists. Try logging in.");
+            return;
+          }
+
+          const newUser = {
+            id: uid(),
+            fullName,
+            email,
+            passHash: hashLite(password),
+            pinHash: null,
+            diaryName: null,
+            createdAt: Date.now(),
+            lastLoginAt: null,
+            days: {}
+          };
+
+          setSessionUser(newUser);
+          setPin("");
+          setPinFirst("");
+          setPinPhase("set");
+          setStep("passcode");
+          showToast("good", "Account details saved. Set a passcode.");
+          return;
+        }
+
+        // login
+        if (!existing){
+          showToast("bad", "No account found. Create one first.");
+          return;
+        }
+        if (existing.passHash !== hashLite(password)){
+          showToast("bad", "Wrong password.");
+          return;
+        }
+
+        setSessionUser(existing);
+        setPin("");
+        setPinFirst("");
+        setPinPhase("enter");
+        setStep("passcode");
+        showToast("good", "Welcome back. Enter your passcode.");
+      }
+
+      function pinPress(digit){
+        if (pin.length >= 4) return;
+        setPin(prev => prev + String(digit));
+      }
+      function pinBack(){ setPin(prev => prev.slice(0,-1)); }
+      function pinClear(){ setPin(""); }
+
+      // passcode verify flow
+      useEffect(() => {
+        if (step !== "passcode") return;
+        if (pin.length !== 4) return;
+
+        const db = loadDB();
+
+        if (mode === "signup"){
+          if (pinPhase === "set"){
+            setPinFirst(pin);
+            setPin("");
+            setPinPhase("confirm");
+            showToast("good", "Confirm your passcode.");
+            return;
+          }
+
+          if (pin !== pinFirst){
+            setPin("");
+            setPinFirst("");
+            setPinPhase("set");
+            showToast("bad", "Passcodes didn’t match. Try again.");
+            return;
+          }
+
+          // finalize user
+          const user = { ...sessionUser, pinHash: hashLite(pin) };
+          db.users.push(user);
+          saveDB(db);
+
+          setSessionUser(user);
+          setPin("");
+          setPinFirst("");
+          setDiaryName("");
+
+          // diary name required only first time
+          setStep("diary");
+          showToast("good", "Passcode set. Name your diary.");
+          return;
+        }
+
+        // login: verify pin
+        const existing = db.users.find(u => u.id === sessionUser?.id);
+        if (!existing){
+          setPin("");
+          showToast("bad", "Session error. Please login again.");
+          setStep("details");
+          return;
+        }
+
+        if (existing.pinHash !== hashLite(pin)){
+          setPin("");
+          showToast("bad", "Wrong passcode.");
+          return;
+        }
+
+        // diary name should NOT be asked again if already exists
+        existing.lastLoginAt = Date.now();
+        saveDB(db);
+
+        if (!existing.diaryName){
+          setDiaryName("");
+          setStep("diary");
+          showToast("good", "Set your diary name (one time).");
+          return;
+        }
+
+        // ✅ done -> dashboard
+        setStep("done");
+        showToast("good", "Unlocked.");
+        startSessionAndGo(existing.id);
+      }, [pin, step]);
+
+      function saveDiaryName(){
+        const name = (diaryName || "").trim();
+        if (!name){
+          showToast("bad", "Please enter a diary name.");
+          return;
+        }
+
+        const db = loadDB();
+        const idx = db.users.findIndex(u => u.id === sessionUser?.id);
+        if (idx === -1){
+          showToast("bad", "Session error. Please login again.");
+          setStep("details");
+          return;
+        }
+
+        db.users[idx].diaryName = name;
+        db.users[idx].lastLoginAt = Date.now();
+        saveDB(db);
+
+        const updatedUser = db.users[idx];
+        setSessionUser(updatedUser);
+        setStep("done");
+        showToast("good", "All set.");
+
+        // ✅ go dashboard
+        startSessionAndGo(updatedUser.id);
+      }
+
+      function debugWipeDB(){
+        localStorage.removeItem(DB_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        loadDB();
+        showToast("good", "Local DB reset.");
+        setMode("login");
+        setStep("details");
+        setSessionUser(null);
+        setPin("");
+        setPinFirst("");
+        setDiaryName("");
+        setDetails({ fullName:"", email:"", password:"" });
+      }
+
+      const active = useMemo(() => {
+        if (step === "details") return "details";
+        if (step === "passcode") return "passcode";
+        if (step === "diary") return "diary";
+        if (step === "done") return "diary";
+        return "details";
+      }, [step]);
+
+      return (
+        <div className="stage">
+          {/* DETAILS CARD */}
+          <div className={"card small pos-details " + (active==="details" ? "active" : "inactive")}>
+            <div className="tape"></div>
+            <div className="inner">
+              <div className="brand">
+                <div className="logo" title="CapturedDay"><CapturedDayLogo/></div>
+                <div>
+                  <h1>CapturedDay</h1>
+                  <p>quiet photo diary · one day at a time</p>
+                </div>
+              </div>
+
+              <h2>Your Details</h2>
+              <p className="sub">{mode === "signup" ? "Create your account." : "Login to your account."}</p>
+
+              {mode === "signup" && (
+                <div className="field">
+                  <label>Full name</label>
+                  <input
+                    value={details.fullName}
+                    onChange={(e)=>setDetails(d=>({...d, fullName:e.target.value}))}
+                    placeholder="e.g. Hrutvik"
+                    autoComplete="name"
+                    disabled={step!=="details"}
+                  />
+                </div>
+              )}
+
+              <div className="field">
+                <label>Email</label>
+                <input
+                  value={details.email}
+                  onChange={(e)=>setDetails(d=>({...d, email:e.target.value}))}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  disabled={step!=="details"}
+                />
+              </div>
+
+              <div className="field">
+                <label>Password</label>
+                <input
+                  value={details.password}
+                  onChange={(e)=>setDetails(d=>({...d, password:e.target.value}))}
+                  placeholder="••••••••"
+                  type="password"
+                  autoComplete={mode==="signup" ? "new-password" : "current-password"}
+                  disabled={step!=="details"}
+                />
+              </div>
+
+              <div className="row" style={{marginTop:14}}>
+                <button className="btn primary" onClick={onDetailsSubmit} disabled={step!=="details"}>
+                  {mode==="signup" ? "Create Account" : "Login"}
+                </button>
+
+                <button
+                  className="btn ghost"
+                  onClick={()=>switchMode(mode==="signup" ? "login" : "signup")}
+                  disabled={step!=="details"}
+                >
+                  {mode==="signup" ? "I already have an account" : "Create new account"}
+                </button>
+              </div>
+
+              <div className="hint">
+                Local-only demo: accounts are saved in your browser (localStorage).
+              </div>
+
+              <div className="row" style={{marginTop:10}}>
+                <button className="btn link" onClick={debugWipeDB} disabled={step!=="details"}>
+                  Reset local DB
+                </button>
+              </div>
+
+              {toast && active==="details" && (
+                <div className={"toast " + toast.type}>{toast.text}</div>
+              )}
+            </div>
+          </div>
+
+          {/* DIARY NAME CARD */}
+          <div className={"card pos-diary " + (active==="diary" ? "active" : "inactive")}>
+            <div className="tape right"></div>
+            <div className="inner">
+              <div className="brand">
+                <div className="logo"><CapturedDayLogo/></div>
+                <div>
+                  <h1>CapturedDay</h1>
+                  <p>name your diary (one time)</p>
+                </div>
+              </div>
+
+              <h2>My Days.</h2>
+              <p className="sub">What would you like to call your diary?</p>
+
+              <div className="field">
+                <label>Diary name</label>
+                <input
+                  value={diaryName}
+                  onChange={(e)=>setDiaryName(e.target.value)}
+                  placeholder="e.g. My 2026 Captures"
+                  disabled={step!=="diary"}
+                />
+              </div>
+
+              <div className="footerBar">
+                <div style={{fontSize:12, color:"rgba(18,22,27,.55)"}}>
+                  {sessionUser ? <>Signed in as <b>{sessionUser.fullName || sessionUser.email}</b></> : "—"}
+                </div>
+
+                {step==="diary" ? (
+                  <button className="btn primary" onClick={saveDiaryName}>
+                    Begin Capturing
+                  </button>
+                ) : (
+                  <button className="btn ghost" onClick={()=>setStep("details")}>
+                    Back
+                  </button>
+                )}
+              </div>
+
+              {toast && active==="diary" && (
+                <div className={"toast " + toast.type}>{toast.text}</div>
+              )}
+
+              {step==="done" && sessionUser && (
+                <div className="toast good" style={{marginTop:16}}>
+                  ✅ Setup complete. Diary: <b>{sessionUser.diaryName}</b> · Today: <b>{getTodayISO()}</b>
+                  <div style={{marginTop:10, color:"rgba(15,118,110,.9)"}}>
+                    Redirecting to your dashboard…
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* PASSCODE CARD */}
+          <div className={"card small pos-pass " + (active==="passcode" ? "active" : "inactive")}>
+            <div className="tape"></div>
+            <div className="inner">
+              <div className="brand">
+                <div className="logo"><CapturedDayLogo/></div>
+                <div>
+                  <h1>CapturedDay</h1>
+                  <p>a lock for your journal</p>
+                </div>
+              </div>
+
+              <h2 style={{fontSize:38}}>
+                {mode==="signup"
+                  ? (pinPhase==="set" ? "Set Passcode." : "Confirm Passcode.")
+                  : "Unlock."}
+              </h2>
+
+              <p className="sub">
+                {mode==="signup"
+                  ? (pinPhase==="set" ? "Create a 4-digit passcode." : "Enter it again to confirm.")
+                  : "Enter your 4-digit passcode."}
+              </p>
+
+              <div className="pinDots" aria-label="Passcode dots">
+                {[0,1,2,3].map(i=>(
+                  <div key={i} className={"dot " + (pin.length>i ? "filled" : "")}></div>
+                ))}
+              </div>
+
+              <div className="pinPad" aria-label="Passcode keypad">
+                {[1,2,3,4,5,6,7,8,9].map(n=>(
+                  <div key={n} className="key" onClick={()=>pinPress(n)}>{n}</div>
+                ))}
+                <div className="key" onClick={pinClear} style={{fontWeight:900}}>CLR</div>
+                <div className="key" onClick={()=>pinPress(0)}>0</div>
+                <div className="key" onClick={pinBack} style={{fontWeight:900}}>⌫</div>
+              </div>
+
+              <div className="footerBar">
+                <button
+                  className="btn ghost"
+                  onClick={()=>{
+                    setStep("details");
+                    setPin("");
+                    setPinFirst("");
+                    setPinPhase(mode==="signup" ? "set" : "enter");
+                    showToast("good", "Back to details.");
+                  }}
+                >
+                  Back
+                </button>
+
+                <div style={{fontSize:12, color:"rgba(18,22,27,.55)"}}>
+                  Tip: use something memorable (not 0000 😅)
+                </div>
+              </div>
+
+              {toast && active==="passcode" && (
+                <div className={"toast " + toast.type}>{toast.text}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>

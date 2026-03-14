@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CapturedDay · preserve the feeling</title>
+  <!-- Fonts & subtle texture -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #faf6f0;  /* warm cream base */
+      font-family: 'Inter', sans-serif;
+      color: #2e2a27;  /* muted charcoal */
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* soft grain overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJmIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjc0IiBudW1PY3RhdmVzPSIzIiAvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbHRlcj0idXJsKCNmKSIgb3BhY2l0eT0iMC4wMjUiIC8+PC9zdmc+');
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.2;
+    }
+
+    h1, h2, h3, h4, .serif {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #2a241f;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* sticky navbar — soft glassmorphism */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 246, 240, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(180, 150, 130, 0.15);
+      padding: 0.7rem 0;
+    }
+
+    .nav-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    .logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #4f3f35;
+      letter-spacing: -0.02em;
+      background: rgba(255, 245, 235, 0.5);
+      padding: 0.2rem 1rem 0.2rem 0.8rem;
+      border-radius: 60px;
+      border: 1px solid rgba(200, 170, 150, 0.2);
+      box-shadow: 0 8px 20px -8px rgba(120, 80, 60, 0.1);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: #3f332c;
+      font-weight: 400;
+      font-size: 1rem;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .nav-links a:not(.btn):hover {
+      border-bottom: 1px solid #b28b7a;
+      color: #1f1612;
+    }
+
+    /* buttons */
+    .btn {
+      display: inline-block;
+      padding: 0.6rem 1.6rem;
+      border-radius: 40px;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: all 0.25s ease;
+      background: transparent;
+      border: 1.5px solid #cbb5a4;
+      color: #3e2e25;
+      box-shadow: 0 6px 16px rgba(140, 100, 80, 0.08);
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #4f3f35;
+      border: 1.5px solid #4f3f35;
+      color: #fefaf5;
+      box-shadow: 0 10px 20px -10px #3f2f27;
+    }
+
+    .btn-primary:hover {
+      background: #2f241e;
+      border-color: #2f241e;
+      transform: translateY(-4px);
+      box-shadow: 0 18px 28px -12px #3f2f27;
+    }
+
+    .btn-outline:hover {
+      background: #f2e5db;
+      border-color: #9e8170;
+      transform: translateY(-3px);
+    }
+
+    /* sign in link styled as subtle button */
+    .btn-signin {
+      background: rgba(245, 235, 225, 0.7);
+      border: 1.5px solid #d6bfaf;
+      padding: 0.5rem 1.5rem;
+      border-radius: 40px;
+      color: #3e2e25;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-signin:hover {
+      background: #e5d5c8;
+      border-color: #b29480;
+      transform: translateY(-2px);
+    }
+
+    /* floating polaroid / card style */
+    .polaroid-card {
+      background: rgba(255, 250, 245, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 28px;
+      padding: 1.2rem 1.2rem 1.6rem;
+      box-shadow: 0 25px 40px -18px #8b7362, 0 0 0 1px rgba(240, 220, 200, 0.6);
+      border: 1px solid #fff9f2;
+      transition: all 0.3s ease;
+    }
+
+    .polaroid-card:hover {
+      transform: scale(1.02) translateY(-6px);
+      box-shadow: 0 32px 50px -20px #765e4b;
+    }
+
+    /* hero section */
+    .hero {
+      padding: 3rem 0 5rem;
+      position: relative;
+    }
+
+    .hero-grid {
+      display: flex;
+      align-items: center;
+      gap: 4rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-content {
+      flex: 1 1 350px;
+    }
+
+    .hero-content h1 {
+      font-size: clamp(2.8rem, 7vw, 4.8rem);
+      line-height: 1.1;
+      font-weight: 700;
+      color: #2b211c;
+    }
+
+    .hero-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem;
+      font-style: italic;
+      color: #7b6252;
+      margin: 0.8rem 0 1.2rem;
+      border-left: 3px solid #dcc7b8;
+      padding-left: 1.5rem;
+    }
+
+    .hero-description {
+      font-size: 1.1rem;
+      margin: 2rem 0 2.5rem;
+      color: #4e3d34;
+      max-width: 500px;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    /* floating hero visuals */
+    .hero-visuals {
+      flex: 1 1 350px;
+      position: relative;
+      min-height: 380px;
+    }
+
+    .card-1, .card-2, .card-3 {
+      position: absolute;
+      width: 220px;
+      background: #fffcf7;
+      border-radius: 30px;
+      padding: 1rem 1rem 1.5rem;
+      box-shadow: 0 20px 30px -10px #bba28e;
+      border: 1px solid #f1e1d2;
+      transition: transform 0.3s ease;
+    }
+
+    .card-1 {
+      top: 0; left: 0;
+      transform: rotate(-5deg);
+      z-index: 2;
+    }
+
+    .card-2 {
+      top: 60px; right: 0;
+      transform: rotate(8deg);
+      z-index: 3;
+      background: #fff9f0;
+    }
+
+    .card-3 {
+      bottom: 0; left: 80px;
+      transform: rotate(-2deg);
+      z-index: 1;
+    }
+
+    .card-media {
+      background: #d4c4b8;
+      height: 120px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #cfbaaa, #b99f8d);
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fcf3ea;
+      font-size: 2rem;
+      box-shadow: inset 0 -2px 10px rgba(0,0,0,0.05);
+    }
+
+    .spotify-badge {
+      background: #1db95420;
+      border-radius: 40px;
+      padding: 0.2rem 1rem;
+      font-size: 0.8rem;
+      display: inline-block;
+      border: 1px solid #b3a089;
+      margin-top: 6px;
+    }
+
+    /* section spacing */
+    section {
+      padding: 5.5rem 0;
+      border-bottom: 1px solid rgba(170, 140, 120, 0.1);
+    }
+
+    .section-title {
+      font-size: 3rem;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #332a24;
+    }
+
+    .section-sub {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 4rem;
+      color: #675649;
+      font-size: 1.2rem;
+    }
+
+    /* feature grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 2rem;
+    }
+
+    .feature-card {
+      background: rgba(255, 247, 240, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 36px;
+      padding: 2rem 1.5rem;
+      border: 1px solid #f2dfd0;
+      box-shadow: 0 12px 28px -15px #a88f7c;
+      transition: all 0.2s;
+    }
+
+    .feature-card:hover {
+      background: #fffaf4;
+      box-shadow: 0 24px 38px -20px #705b4b;
+    }
+
+    .feature-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .feature-card p {
+      color: #534439;
+      font-weight: 300;
+      font-size: 0.95rem;
+    }
+
+    /* steps */
+    .steps-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+
+    .step {
+      flex: 1 1 200px;
+      background: #f9efe6;
+      border-radius: 40px;
+      padding: 2rem 1.8rem;
+      border: 1px solid #ebd7c8;
+      box-shadow: 0 10px 18px -10px #b69c8a;
+    }
+
+    .step-num {
+      background: #cdb6a4;
+      width: 48px;
+      height: 48px;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fdf6ef;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    /* timeline visual */
+    .timeline-scroll {
+      display: flex;
+      gap: 1.8rem;
+      overflow-x: auto;
+      padding: 2rem 0.5rem 3rem;
+      scrollbar-width: none; /* hidden but functional */
+      -ms-overflow-style: none;
+    }
+    .timeline-scroll::-webkit-scrollbar { display: none; }
+
+    .memory-moment {
+      min-width: 240px;
+      background: #fffcf5;
+      border-radius: 40px;
+      padding: 1.4rem;
+      box-shadow: 0 10px 18px -8px #ab8f7b;
+      border: 1px solid #ffe7d8;
+    }
+
+    .share-duo {
+      display: flex;
+      gap: 1rem;
+      background: #f3e7de;
+      border-radius: 50px;
+      padding: 1rem;
+      margin: 2rem 0;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .invite-code {
+      background: #cfbbac;
+      border-radius: 60px;
+      padding: 0.4rem 2rem;
+      color: #1f120b;
+      letter-spacing: 2px;
+    }
+
+    /* testimonials */
+    .testimonials {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .testi-card {
+      background: #fff6ee;
+      border-radius: 40px;
+      padding: 2rem;
+      max-width: 320px;
+      border: 1px solid #e7d2c2;
+      box-shadow: 0 15px 24px -14px #ac8d78;
+    }
+
+    /* footer */
+    .footer {
+      padding: 3rem 0;
+      background: #e4d7cd30;
+      border-top: 1px solid #dacbbc;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.5rem;
+      justify-content: space-between;
+    }
+
+    /* scroll reveal simulation (simple fade) */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeUp 0.9s forwards;
+    }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* staggered delays */
+    .delay-1 { animation-delay: 0.2s; }
+    .delay-2 { animation-delay: 0.4s; }
+
+    /* responsive */
+    @media (max-width: 800px) {
+      .hero-visuals { min-height: 340px; margin-top: 3rem; }
+      .card-1, .card-2, .card-3 { position: relative; top: 0; left: 0; right: 0; margin: 1rem auto; transform: none; }
+      .hero-visuals { display: flex; flex-direction: column; align-items: center; }
+      .nav-links { gap: 1rem; }
+      .btn-signin { padding: 0.4rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- sticky navbar with sign in link to login.html -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="#" class="logo">CapturedDay</a>
+      <div class="nav-links">
+        <a href="#">features</a>
+        <a href="#">memories</a>
+        <a href="#">journal</a>
+        <!-- sign in button linking to login.html -->
+        <a href="login.html" class="btn btn-signin">Sign in</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- main container -->
+  <div class="container">
+
+    <!-- 1. HERO SECTION -->
+    <section class="hero fade-in">
+      <div class="hero-grid">
+        <div class="hero-content">
+          <h1>capture the feeling,<br>not just the day.</h1>
+          <div class="hero-quote">“We do not remember days, we remember moments.”</div>
+          <p class="hero-description">A personal digital diary where photos, music, mood, and words become one — a time capsule for your ordinary & extraordinary.</p>
+          <div class="cta-group">
+            <a href="login.html" class="btn btn-primary">Get Started</a>
+            <a href="index.html" class="btn btn-outline">Explore demo</a>
+          </div>
+        </div>
+        <div class="hero-visuals">
+          <div class="polaroid-card card-1">
+            <div class="card-media">📸 ☁️</div>
+            <strong>mood: serene</strong>
+            <div class="spotify-badge">🎵 lullaby</div>
+          </div>
+          <div class="polaroid-card card-2">
+            <div class="card-media">🎥 🌅</div>
+            <strong>sunset reflection</strong>
+            <div style="font-size:0.8rem;">oct 12 · with friend</div>
+          </div>
+          <div class="polaroid-card card-3">
+            <div class="card-media">📔 ✍️</div>
+            <strong>“felt like home”</strong>
+            <div>🤍 + journal</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ABOUT / WHY -->
+    <section class="fade-in delay-1">
+      <h2 class="section-title">memories fade. feelings stay.</h2>
+      <p class="section-sub">Photos alone can’t bring back the warmth of a laugh or the song that played. CapturedDay is more than a diary — it’s the feeling of a day preserved.</p>
+      <div style="background: #efe6de; border-radius: 80px; padding: 2.5rem; text-align: center; max-width: 900px; margin: 0 auto; border:1px solid #edd7c5;">
+        <p style="font-size:1.4rem; font-family: 'Cormorant Garamond'; color:#352b25;">Because the days you think are ordinary <br> are the ones that become treasures.</p>
+      </div>
+    </section>
+
+    <!-- 3. FEATURES SECTION -->
+    <section class="fade-in delay-1">
+      <h2 class="section-title">your visual diary · beautifully preserved</h2>
+      <div class="features-grid">
+        <!-- feature cards (16 features) -->
+        <div class="feature-card"><span class="feature-icon">😌</span><h3>Daily mood</h3><p>choose a feeling — from peaceful to joyful.</p></div>
+        <div class="feature-card"><span class="feature-icon">📸🎥</span><h3>photos & videos</h3><p>upload moments that moved you.</p></div>
+        <div class="feature-card"><span class="feature-icon">🎧</span><h3>spotify link</h3><p>attach the song that defined the day.</p></div>
+        <div class="feature-card"><span class="feature-icon">✍️</span><h3>written reflection</h3><p>a sentence, a poem, a whisper.</p></div>
+        <div class="feature-card"><span class="feature-icon">📦</span><h3>archive</h3><p>save forever. revisit anytime.</p></div>
+        <div class="feature-card"><span class="feature-icon">⏳</span><h3>timeline view</h3><p>scroll through your story.</p></div>
+        <div class="feature-card"><span class="feature-icon">🪟</span><h3>memory popup</h3><p>open a day like a cherished letter.</p></div>
+        <div class="feature-card"><span class="feature-icon">📅</span><h3>year calendar</h3><p>see the year woven with memories.</p></div>
+        <div class="feature-card"><span class="feature-icon">🔥</span><h3>streak tracker</h3><p>gentle reminder to capture life.</p></div>
+        <div class="feature-card"><span class="feature-icon">👥</span><h3>share side‑by‑side</h3><p>compare a day with a friend.</p></div>
+        <div class="feature-card"><span class="feature-icon">🔑</span><h3>invite code</h3><p>connect privately.</p></div>
+        <div class="feature-card"><span class="feature-icon">🔒</span><h3>share select days</h3><p>intentional, safe sharing.</p></div>
+        <div class="feature-card"><span class="feature-icon">🖼️</span><h3>export as image</h3><p>keep a snapshot of the feeling.</p></div>
+        <div class="feature-card"><span class="feature-icon">📄</span><h3>export PDF</h3><p>print your memory book.</p></div>
+        <div class="feature-card"><span class="feature-icon">🎞️</span><h3>collage view</h3><p>beautiful mosaic of your day.</p></div>
+        <div class="feature-card"><span class="feature-icon">✨</span><h3>hidden scroll</h3><p>smooth, elegant dashboard.</p></div>
+      </div>
+    </section>
+
+    <!-- 4. HOW IT WORKS (4 steps) -->
+    <section class="fade-in">
+      <h2 class="section-title">how a moment becomes a keepsake</h2>
+      <div class="steps-row">
+        <div class="step"><span class="step-num">1</span><h3>capture</h3><p>photo, video, or just a note — add the raw feeling.</p></div>
+        <div class="step"><span class="step-num">2</span><h3>layer</h3><p>attach music, mood, and a written thought.</p></div>
+        <div class="step"><span class="step-num">3</span><h3>save</h3><p>archive in your private timeline or calendar.</p></div>
+        <div class="step"><span class="step-num">4</span><h3>revisit & share</h3><p>open like a time capsule, share intentionally.</p></div>
+      </div>
+    </section>
+
+    <!-- 5. TIMELINE / MEMORY EXPERIENCE -->
+    <section class="fade-in">
+      <h2 class="section-title">your life, like a journal you can feel</h2>
+      <div class="timeline-scroll">
+        <div class="memory-moment">📷 golden hour · “warm breeze”<br>🎵 sun is shining<br>😌 mood: grateful</div>
+        <div class="memory-moment">📸 rainy day · “read all afternoon” <br>🎵 lofi beats <br>🤎 mood: cozy</div>
+        <div class="memory-moment">🎥 dinner with L. · “laughed until we cried” <br>🎵 frank sinatra <br>💛 mood: loved</div>
+        <div class="memory-moment">📔 solo hike · “the view felt like a hug”<br>🎵 folk playlist<br>🍃 mood: free</div>
+        <div class="memory-moment">📅 dec 24 · “christmas eve magic”<br>🎵 silent night<br>🕯️ mood: peaceful</div>
+      </div>
+      <p style="text-align:center; color:#7b6253;">← scroll through moments →  each one opens like a polaroid</p>
+    </section>
+
+    <!-- 6. SHARE WITH FRIEND SECTION intimate -->
+    <section class="fade-in">
+      <h2 class="section-title">some memories are meant to be shared</h2>
+      <div class="share-duo">
+        <div style="background: #fffcf5; border-radius: 60px; padding: 1.5rem; flex:1; text-align:center;">
+          <span>👤 your day</span><br>
+          <span style="font-size:2rem;">🤍</span><br>
+          <span class="invite-code">INVITE • F7D9</span>
+        </div>
+        <div style="font-size:2rem;">➕</div>
+        <div style="background: #f4e5da; border-radius: 60px; padding: 1.5rem; flex:1; text-align:center;">
+          <span>👤 friend’s day</span><br>
+          <span style="font-size:2rem;">🫂</span><br>
+          <span>connected via code</span>
+        </div>
+      </div>
+      <p style="max-width:600px; margin:2rem auto; text-align:center;">Connect with a close one through a private invite code. Share selected days — side by side — while keeping everything else yours. intimate and intentional.</p>
+    </section>
+
+    <!-- 7. EXPORT / PRESERVE FOREVER -->
+    <section class="fade-in">
+      <h2 class="section-title">yours to keep, forever</h2>
+      <div style="display: flex; gap:2rem; flex-wrap: wrap; justify-content: center;">
+        <div class="polaroid-card" style="width:220px;">📸 export as image<br><span style="font-size:0.9rem;">save a snapshot of your memory</span></div>
+        <div class="polaroid-card" style="width:220px;">📄 export as PDF<br><span style="font-size:0.9rem;">print a yearbook of feelings</span></div>
+        <div class="polaroid-card" style="width:220px;">🖨️ preserve outside<br><span style="font-size:0.9rem;">store it, frame it, treasure it</span></div>
+      </div>
+    </section>
+
+    <!-- 8. TRUST / PRIVACY -->
+    <section class="fade-in">
+      <h2 class="section-title">your story stays yours</h2>
+      <div style="display:flex; gap:1.5rem; flex-wrap: wrap; justify-content: center;">
+        <div class="feature-card" style="background:#f2eae2;">🔐 private by default — every entry locked until you choose</div>
+        <div class="feature-card" style="background:#f2eae2;">🎁 share only what you want, with who you want</div>
+        <div class="feature-card" style="background:#f2eae2;">📦 preserved securely, like a diary with a key</div>
+      </div>
+    </section>
+
+    <!-- 9. TESTIMONIALS emotional -->
+    <section class="fade-in">
+      <h2 class="section-title">from real hearts</h2>
+      <div class="testimonials">
+        <div class="testi-card"><p>“This app feels like my personal time capsule. I go back to days I’d forgotten and feel the exact warmth.”</p><span>— Maya, 29</span></div>
+        <div class="testi-card"><p>“CapturedDay helped me preserve feelings, not just pictures. It’s my digital soul.”</p><span>— James, 34</span></div>
+        <div class="testi-card"><p>“A diary, a memory box, and a scrapbook together. Finally something that gets it.”</p><span>— Elin, 41</span></div>
+      </div>
+    </section>
+
+    <!-- 10. FINAL CTA -->
+    <section style="text-align: center; background: #efe0d3; border-radius: 100px; padding: 4rem 2rem; margin: 5rem 0; border: 1px solid #e1cab9;">
+      <h2 style="font-size: 3.5rem; font-family: 'Cormorant Garamond';">before the day fades</h2>
+      <p style="font-size:1.3rem; max-width:500px; margin:1.5rem auto;">Start saving the days that matter — the ordinary, the golden, the fleeting.</p>
+      <div class="cta-group" style="justify-content: center;">
+        <a href="login.html" class="btn btn-primary">Start Capturing Today</a>
+        <a href="login.html" class="btn btn-outline">Create Your First Memory</a>
+      </div>
+    </section>
+
+    <!-- 11. FOOTER -->
+    <footer class="footer">
+      <div class="footer-links">
+        <span class="logo" style="font-size:2rem; background:transparent; border:none; box-shadow:none;">CapturedDay</span>
+        <div><strong>journal</strong><br>features<br>memories<br>calendar</div>
+        <div><strong>connect</strong><br>invite<br>share<br>privacy</div>
+        <div><strong>preserve</strong><br>export<br>pdf<br>archive</div>
+        <div>✨ keep every feeling.</div>
+      </div>
+      <div style="text-align:center; margin-top:4rem; color:#917a69;">© CapturedDay — a place for moments that matter.</div>
+    </footer>
+  </div>
+
+  <!-- simple scroll reveal (class fade-in already present) -->
+  <script>
+    (function() {
+      // reveal on scroll (basic)
+      const faders = document.querySelectorAll('.fade-in');
+      const appearOptions = { threshold: 0.2, rootMargin: '0px 0px -50px 0px' };
+      const appearOnScroll = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('fade-in'); // ensure animation (already have class)
+            entry.target.style.animation = 'none';
+            entry.target.offsetHeight; // reflow
+            entry.target.style.animation = null; 
+            observer.unobserve(entry.target);
+          }
+        });
+      }, appearOptions);
+      faders.forEach(fader => appearOnScroll.observe(fader));
+    })();
+  </script>
+  <!-- ensures hidden scroll but functional timeline + polish -->
+</body>
+</html>
